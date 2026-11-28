@@ -82,13 +82,14 @@ button { font: inherit; color: inherit; background: none; border: 0; cursor: poi
 .work img { width: 1.81rem; height: 1.81rem; margin: 0 auto; border-radius: 50%; }
 .work h2 {
   margin-top: .28rem; height: .46rem; line-height: .46rem;
-  font-size: .39rem; font-weight: normal; white-space: nowrap;
+  font-size: calc(.39rem * var(--s-name, 1)); font-weight: normal; white-space: nowrap;
+  -webkit-text-stroke: calc(var(--w-name, 0) * .01rem) var(--ink);
 }
-.work h2 small { font-family: "Tadak", sans-serif; font-size: .26rem; margin-left: .1rem; }
+.work h2 small { font-family: "Tadak", sans-serif; font-size: .667em; margin-left: .1rem; -webkit-text-stroke: 0; }
 .counter {
   position: relative; width: 3.72rem; height: .52rem; margin: .18rem auto 0;
-  font-family: "Tadak", sans-serif; font-size: .66rem; line-height: .52rem;
-  -webkit-text-stroke: .018rem var(--ink);
+  font-family: "Tadak", sans-serif; font-size: calc(.66rem * var(--s-count, 1)); line-height: .52rem;
+  -webkit-text-stroke: calc(var(--w-count, 1.8) * .01rem) var(--ink);
 }
 .step {
   position: absolute; top: 0; width: .52rem; height: .52rem;
@@ -129,8 +130,8 @@ button { font: inherit; color: inherit; background: none; border: 0; cursor: poi
 }
 .total .num {
   position: absolute; right: .8rem; top: 1.82rem;
-  font-size: 1.22rem; line-height: 1rem; white-space: nowrap;
-  -webkit-text-stroke: .012rem var(--ink);
+  font-size: calc(1.22rem * var(--s-total, 1)); line-height: 1rem; white-space: nowrap;
+  -webkit-text-stroke: calc(var(--w-total, 1.2) * .01rem) var(--ink);
 }
 .total .num .sum { margin-right: .08rem; }
 
@@ -147,7 +148,8 @@ button { font: inherit; color: inherit; background: none; border: 0; cursor: poi
 .checks button {
   display: flex; align-items: center; gap: .26rem;
   height: 1rem; padding: 0 .3rem 0 1.66rem; width: 100%;
-  font-size: .47rem; line-height: 1; text-align: left; white-space: nowrap;
+  font-size: calc(.47rem * var(--s-etc, 1)); line-height: 1; text-align: left; white-space: nowrap;
+  -webkit-text-stroke: calc(var(--w-etc, 0) * .01rem) var(--ink);
   touch-action: manipulation;
 }
 .checks .dot {
@@ -291,6 +293,42 @@ footer {
     check: { x: 143, y: 1720, w: 45, h: 32, step: 60.9 }              // 첫 체크 위치와 줄 간격
   };
 
+  /* ══════════ 글자 스타일 (관리자 페이지에서 조절) ══════════
+     size = 기본 크기 대비 %, weight = 글자 테두리 두께(굵기).
+     name/count/total/etc 는 화면, outNum/outTotal 은 저장되는 이미지. */
+  var STYLE_DEFAULTS = {
+    name:     { size: 100, weight: 0 },
+    count:    { size: 100, weight: 1.8 },
+    total:    { size: 100, weight: 1.2 },
+    etc:      { size: 100, weight: 0 },
+    outNum:   { size: 100, weight: OUT.num.stroke },
+    outTotal: { size: 100, weight: OUT.total.stroke }
+  };
+  var style = {}, onStyleChange = null;
+
+  function applyStyle(custom) {
+    var root = document.documentElement.style;
+    Object.keys(STYLE_DEFAULTS).forEach(function (k) {
+      var d = STYLE_DEFAULTS[k], c = (custom && custom[k]) || {};
+      var size = Number(c.size), weight = Number(c.weight);
+      style[k] = {
+        size: isFinite(size) && c.size != null ? Math.min(200, Math.max(40, size)) : d.size,
+        weight: isFinite(weight) && c.weight != null ? Math.min(20, Math.max(0, weight)) : d.weight
+      };
+      if (k.indexOf("out") !== 0) {
+        root.setProperty("--s-" + k, style[k].size / 100);
+        root.setProperty("--w-" + k, style[k].weight);
+      }
+    });
+    if (onStyleChange) onStyleChange();
+  }
+  function styled(base, st) {
+    var k = st.size / 100, o = {};
+    for (var key in base) o[key] = base[key];
+    o.size = base.size * k; o.track = base.track * k; o.stroke = st.weight;
+    return o;
+  }
+
   function loadConfig() {
     // 분 단위로 주소를 바꿔 수정 내용이 오래 캐시되지 않게 함
     return fetch("config.json?t=" + Math.floor(Date.now() / 60000), { cache: "no-store" })
@@ -304,6 +342,7 @@ footer {
       var n = counts[w.name.replace(":", "")];
       w.max = Math.max(0, parseInt(n, 10) || 0);
     });
+    applyStyle(cfg && cfg.style);
     start(cfg && cfg.version ? "?v=" + cfg.version : "");
   });
 
@@ -425,13 +464,13 @@ footer {
     ctx.textBaseline = "alphabetic";
     ctx.textAlign = "left";
     ctx.lineJoin = ctx.lineCap = "round";
-    ctx.lineWidth = o.stroke;
+    ctx.lineWidth = Math.max(o.stroke, 0.01);
     ctx.fillStyle = ctx.strokeStyle = OUT.color;
     var chars = text.split(""), widths = chars.map(function (c) { return ctx.measureText(c).width; });
     var total = widths.reduce(function (a, b) { return a + b; }, 0) + o.track * (chars.length - 1);
     var cx = align === "right" ? x - total : x - total / 2;
     chars.forEach(function (c, i) {
-      ctx.strokeText(c, cx, y);
+      if (o.stroke > 0) ctx.strokeText(c, cx, y);
       ctx.fillText(c, cx, y);
       cx += widths[i] + o.track;
     });
@@ -439,8 +478,9 @@ footer {
 
   function draw() {
     ctx.drawImage(template, 0, 0, OUT.w, OUT.h);
-    WORKS.forEach(function (w, i) { drawNumber(String(state.counts[i]), w.x, w.y, OUT.num, "center"); });
-    drawNumber(String(sum()), OUT.total.right, OUT.total.y, OUT.total, "right");
+    var num = styled(OUT.num, style.outNum), total = styled(OUT.total, style.outTotal);
+    WORKS.forEach(function (w, i) { drawNumber(String(state.counts[i]), w.x, w.y, num, "center"); });
+    drawNumber(String(sum()), OUT.total.right, OUT.total.y, total, "right");
     var c = OUT.check, img = checkImgs[state.style];
     state.etc.forEach(function (on, i) {
       if (on) ctx.drawImage(img, c.x, Math.round(c.y + c.step * i), c.w, c.h);
@@ -549,6 +589,30 @@ footer {
     draw();
     refresh();
   });
+
+  /* ══════════ 관리자 페이지 미리보기 ══════════
+     관리자 페이지가 이 사이트를 iframe 으로 띄우고 조절 중인 스타일을 보내 줍니다.
+     같은 주소(origin)에서 온 메시지만 받고, 받은 값은 화면에만 적용됩니다(저장 X). */
+  onStyleChange = render;
+  if (window.parent !== window) {
+    var demoDone = false;
+    window.addEventListener("message", function (e) {
+      var d = e.data;
+      if (e.origin !== location.origin || !d || d.type !== "filmo-preview") return;
+      if (!demoDone) {            // 숫자가 보이도록 예시 값을 채움
+        demoDone = true;
+        WORKS.forEach(function (w, i) { setCount(i, w.max, true); });
+      }
+      if (d.style) applyStyle(d.style);
+      var target = { grid: ".count", etc: ".etc", out: ".result" }[d.show];
+      if (target) {
+        var r = document.querySelector(target).getBoundingClientRect();
+        var top = d.show === "out" ? r.bottom - innerHeight : r.top;   // 이미지는 숫자가 많은 아래쪽을 보여줌
+        window.scrollTo(0, Math.max(0, top + window.scrollY));
+      }
+    });
+    window.parent.postMessage({ type: "filmo-preview-ready" }, location.origin);
+  }
 
   } // start
 })();
