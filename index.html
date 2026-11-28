@@ -253,13 +253,13 @@ footer {
 
   // 작품: x/y = 출력 이미지(2000×2420)에서 내 횟수가 찍히는 위치(가운데 x, 글자 밑선 y)
   var WORKS = [
-    { name: "나르치스와 골드문트", img: "work1.png", x: 660,  y: 941 },
-    { name: "헤이그",             img: "work2.png", x: 1129, y: 940 },
-    { name: "어둑시니",           img: "work3.png", x: 1592, y: 940 },
-    { name: "죽음에 관하여",      img: "work4.png", x: 969,  y: 1451 },
-    { name: "다이브",             img: "work5.png", x: 1509, y: 1451 },
+    { name: "나르치스와 골드문트", img: "work1.png", x: 661.5,  y: 941 },
+    { name: "헤이그",             img: "work2.png", x: 1130.5, y: 941 },
+    { name: "어둑시니",           img: "work3.png", x: 1593, y: 941 },
+    { name: "죽음에 관하여",      img: "work4.png", x: 969.5,  y: 1451 },
+    { name: "다이브",             img: "work5.png", x: 1510.5, y: 1451 },
     { name: "언더 문보우",        img: "work6.png", x: 1209, y: 1923 },
-    { name: "WBB:", sub: "We Borrowed Brokenness", img: "work7.png", x: 1729, y: 1923 }
+    { name: "WBB:", sub: "We Borrowed Brokenness", img: "work7.png", x: 1727.5, y: 1923 }
   ];
 
   // 총 회차와 정산판 이미지는 관리자 페이지(/admin)에서 수정합니다 → config.json 에 저장됨.
@@ -289,8 +289,10 @@ footer {
   var OUT = {
     w: 2000, h: 2420,
     color: "#222222",                                                  // 숫자 색 (관리자에서 변경 가능)
-    num:   { size: 62,  stroke: 3.2, track: 0 },                     // 작품별 횟수
-    total: { size: 152, stroke: 7,   track: 0, kern1: -7, right: 1575, y: 2265 }, // Total 왼쪽 숫자 (오른쪽 끝 x, 밑선 y)
+    // 아래 크기·굵기·자간은 정산판 이미지에 그려진 숫자(29, 41 … / 190)를 픽셀 단위로 맞춰 찾은 값입니다.
+    // 이 값(=관리자 페이지 기본값)에서 내 숫자가 원본 숫자와 같은 크기·굵기·높이로 찍힙니다.
+    num:   { size: 62.6, stroke: 2.4, track: 2.5 },                                        // 작품별 횟수
+    total: { size: 155, stroke: 4.7, track: 4.5, kern1: -15, right: 1576, y: 2265.75 },    // Total 왼쪽 숫자 (오른쪽 끝 x, 밑선 y)
     check: { x: 143, y: 1720, w: 45, h: 32, step: 60.9 }              // 첫 체크 위치와 줄 간격
   };
 
@@ -309,8 +311,10 @@ footer {
 
   function applyStyle(custom) {
     var root = document.documentElement.style;
+    // v2 이전에 저장된 이미지 숫자 설정은 예전 기준값에 맞춘 것이라 무시하고 새 기본값을 씀
+    var current = custom && custom.v === 2;
     Object.keys(STYLE_DEFAULTS).forEach(function (k) {
-      var d = STYLE_DEFAULTS[k], c = (custom && custom[k]) || {};
+      var d = STYLE_DEFAULTS[k], c = (custom && (current || k.indexOf("out") !== 0) && custom[k]) || {};
       var size = Number(c.size), weight = Number(c.weight);
       style[k] = {
         size: isFinite(size) && c.size != null ? Math.min(200, Math.max(40, size)) : d.size,

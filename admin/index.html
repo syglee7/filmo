@@ -190,6 +190,7 @@ code { background: var(--cream); padding: 1px 5px; font-size: 13px; }
     <section class="o4">
       <h2>글자 스타일</h2>
       <div id="styles"></div>
+      <p class="hint">저장되는 이미지의 기본값은 정산판 이미지에 그려진 숫자와 크기·굵기·높이가 똑같이 맞춰진 값입니다.</p>
       <div class="actions"><button type="button" class="ghost" id="style-reset">기본값으로 되돌리기</button></div>
     </section>
 
@@ -234,18 +235,20 @@ code { background: var(--cream); padding: 1px 5px; font-size: 13px; }
     { key: "total",    label: "Total 숫자",   size: 100, weight: 1.2, wmax: 8,  show: "grid" },
     { key: "etc",      label: "ETC 항목",     size: 100, weight: 0,   wmax: 5,  show: "etc" },
     { head: "저장되는 이미지", color: true },
-    { key: "outNum",   label: "작품별 횟수",  size: 100, weight: 3.2, wmax: 10, show: "out" },
-    { key: "outTotal", label: "Total 숫자",   size: 100, weight: 7,   wmax: 18, show: "out", kern1: -7 }
+    { key: "outNum",   label: "작품별 횟수",  size: 100, weight: 2.4, wmax: 10, show: "out" },
+    { key: "outTotal", label: "Total 숫자",   size: 100, weight: 4.7, wmax: 18, show: "out", kern1: -15 }
   ];
   var OUT_COLOR = "#222222";     // 저장 이미지 숫자 색 기본값 (index.html 의 OUT.color 와 같아야 함)
   var HEX = /^#[0-9a-f]{6}$/i;
   var style = {}, styleInputs = {}, colorInputs = null;
 
   function normalizeStyle(custom) {
-    var out = {};
+    var out = { v: 2 };
+    // v2 이전에 저장된 이미지 숫자 설정은 예전 기준값에 맞춘 것이라 무시 (사이트와 같은 규칙)
+    var current = custom && custom.v === 2;
     STYLE_GROUPS.forEach(function (g) {
       if (!g.key) return;
-      var c = (custom && custom[g.key]) || {};
+      var c = (custom && (current || g.key.indexOf("out") !== 0) && custom[g.key]) || {};
       out[g.key] = {
         size: typeof c.size === "number" ? c.size : g.size,
         weight: typeof c.weight === "number" ? c.weight : g.weight
