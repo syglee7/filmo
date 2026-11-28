@@ -1,5 +1,5 @@
 {
-  "version": 1795861857507,
+  "version": 1795864865215,
   "counts": {
     "나르치스와 골드문트": 29,
     "헤이그": 41,
@@ -10,6 +10,7 @@
     "WBB": 7
   },
   "style": {
+    "v": 2,
     "name": {
       "size": 100,
       "weight": 0
@@ -28,12 +29,13 @@
     },
     "outNum": {
       "size": 100,
-      "weight": 2.1
+      "weight": 2.4,
+      "kern1": -1.5
     },
     "outTotal": {
       "size": 100,
-      "weight": 4.2,
-      "kern1": -7
+      "weight": 4.7,
+      "kern1": -15
     },
     "outColor": "#222222"
   }
