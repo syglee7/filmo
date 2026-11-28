@@ -5,10 +5,11 @@
 <meta name="viewport" content="width=device-width, initial-scale=1">
 <meta name="robots" content="noindex, nofollow">
 <title>필모정산 관리자</title>
-<link rel="icon" type="image/png" href="../assets/check1.png">
+<link rel="icon" type="image/png" href="../assets/favicon.png">
 <style>
 :root { --ink: #584d41; --hl: #a0eaff; --cream: #fbfbd5; --paper: #ffffe8; --line: #d9d3b8; --bad: #c0392b; --ok: #2e7d4f; }
 * { box-sizing: border-box; margin: 0; padding: 0; }
+[hidden] { display: none !important; }   /* 로그인 전에는 편집 화면이 절대 보이지 않게 */
 body {
   background: var(--paper); color: var(--ink);
   font: 16px/1.55 -apple-system, BlinkMacSystemFont, "Apple SD Gothic Neo", "Malgun Gothic", "Noto Sans KR", sans-serif;
@@ -83,12 +84,17 @@ code { background: var(--cream); padding: 1px 5px; font-size: 13px; }
 .file input { position: absolute; width: 1px; height: 1px; opacity: 0; }
 .file:focus-within { background: var(--cream); }
 
+.fav { display: flex; gap: 16px; align-items: center; }
+.fav .icons { display: flex; gap: 10px; align-items: flex-end; padding: 10px 12px; border: 2px solid var(--line);
+  background: repeating-conic-gradient(#f1eedc 0 25%, #fff 0 50%) 0 0 / 16px 16px; }
+.fav .icons img { display: block; object-fit: contain; }
+.fav > div:last-child { flex: 1; min-width: 0; }
 </style>
 </head>
 <body>
 <main>
   <h1>필모정산 관리자</h1>
-  <p>총 회차, 정산판 이미지, 글자 스타일을 수정합니다.</p>
+  <p>총 회차, 정산판 이미지, 파비콘, 글자 스타일을 수정합니다.</p>
 
   <section id="s-loading"><p>불러오는 중…</p></section>
 
@@ -155,6 +161,23 @@ code { background: var(--cream); padding: 1px 5px; font-size: 13px; }
       <p class="msg bad" id="m-file"></p>
     </section>
 
+    <section class="o2">
+      <h2>파비콘 <small style="font-weight:400;color:#8a7f70;font-size:13.5px">브라우저 탭·홈 화면 아이콘</small></h2>
+      <div class="fav">
+        <div class="icons" aria-hidden="true">
+          <img id="fav64" width="64" height="64" alt="">
+          <img id="fav32" width="32" height="32" alt="">
+          <img id="fav16" width="16" height="16" alt="">
+        </div>
+        <div>
+          <label class="file">새 아이콘 선택<input id="fav-file" type="file" accept="image/png,image/jpeg,image/svg+xml,image/webp,image/x-icon,.ico"></label>
+          <button type="button" class="link" id="fav-reset" hidden style="margin-left:10px">선택 취소</button>
+          <p class="hint">정사각형 이미지를 권장해요. 아주 작게 보이니 단순한 그림이 좋습니다. 배경이 투명한 PNG면 투명하게 유지됩니다.</p>
+        </div>
+      </div>
+      <p class="msg bad" id="m-fav"></p>
+    </section>
+
     <aside class="preview">
       <p>미리보기 <small>(저장 전에는 여기에만 보여요)</small></p>
       <iframe id="pv" title="사이트 미리보기"></iframe>
@@ -182,7 +205,8 @@ code { background: var(--cream); padding: 1px 5px; font-size: 13px; }
   "use strict";
 
   var API = "https://api.github.com";
-  var KEY_PATH = "admin/key.json", CONFIG_PATH = "config.json", TEMPLATE_PATH = "assets/template.jpg";
+  var KEY_PATH = "admin/key.json", CONFIG_PATH = "config.json", TEMPLATE_PATH = "assets/template.jpg", FAVICON_PATH = "assets/favicon.png";
+  var FAVICON_SIZE = 180;
   var TPL_W = 2000, TPL_H = 2420, PBKDF2_ITER = 600000;
 
   var $ = function (id) { return document.getElementById(id); };
@@ -190,6 +214,7 @@ code { background: var(--cream); padding: 1px 5px; font-size: 13px; }
   var keyFile = null;       // 저장소에 있는 암호화된 토큰 정보
   var saved = null;         // 현재 저장된 config
   var newImage = null;      // { base64, url }
+  var newFavicon = null;    // { base64, url }
 
   function show(id) {
     ["s-loading", "s-login", "s-setup", "s-edit"].forEach(function (s) { $(s).hidden = s !== id; });
@@ -447,6 +472,7 @@ code { background: var(--cream); padding: 1px 5px; font-size: 13px; }
         $("pv").src = "../?preview=" + Date.now();
         renderRows();
         clearImage();
+        clearFavicon();
         $("tpl").src = "../" + TEMPLATE_PATH + "?v=" + (saved.version || 0);
         msg("m-save", ""); refreshState();
         show("s-edit");
@@ -485,7 +511,7 @@ code { background: var(--cream); padding: 1px 5px; font-size: 13px; }
     var counts = readCounts();
     var changed = counts && Object.keys(counts).some(function (k) { return counts[k] !== saved.counts[k]; });
     $("total").textContent = counts ? Object.keys(counts).reduce(function (s, k) { return s + counts[k]; }, 0) : "–";
-    $("b-save").disabled = !counts || (!changed && !newImage && !styleChanged());
+    $("b-save").disabled = !counts || (!changed && !newImage && !newFavicon && !styleChanged());
     if (!counts) msg("m-warn", "회차는 0~999 사이의 숫자로 입력해 주세요.", "bad");
     else if (changed && !newImage) msg("m-warn", "회차만 바꾸면 저장된 이미지에는 예전 숫자가 그대로 남아요. 숫자를 고친 정산판 이미지도 함께 올려 주세요.");
     else if (!changed && newImage) msg("m-warn", "이미지만 교체합니다. 이미지 속 총 회차가 위 숫자와 같은지 확인해 주세요.");
@@ -538,6 +564,46 @@ code { background: var(--cream); padding: 1px 5px; font-size: 13px; }
     img.src = url;
   });
 
+  /* ───── 파비콘 선택 ───── */
+
+  function showFavicon(src) { ["fav64", "fav32", "fav16"].forEach(function (id) { $(id).src = src; }); }
+  function clearFavicon() {
+    if (newFavicon) URL.revokeObjectURL(newFavicon.url);
+    newFavicon = null; $("fav-file").value = ""; $("fav-reset").hidden = true; msg("m-fav", "");
+    if (saved) showFavicon("../" + FAVICON_PATH + "?v=" + (saved.version || 0));
+  }
+  $("fav-reset").addEventListener("click", function () { clearFavicon(); refreshState(); });
+
+  $("fav-file").addEventListener("change", function () {
+    var file = $("fav-file").files[0];
+    if (!file) return;
+    msg("m-fav", "");
+    var src = URL.createObjectURL(file), img = new Image();
+    img.onerror = function () {
+      URL.revokeObjectURL(src); clearFavicon();
+      msg("m-fav", "이미지 파일을 읽지 못했어요. PNG나 JPG로 올려 주세요.", "bad"); refreshState();
+    };
+    img.onload = function () {
+      // 어떤 크기·형식이든 180×180 PNG 로 변환 (비율 유지, 남는 부분은 투명)
+      var w = img.naturalWidth || FAVICON_SIZE, h = img.naturalHeight || FAVICON_SIZE;
+      var k = Math.min(FAVICON_SIZE / w, FAVICON_SIZE / h), dw = w * k, dh = h * k;
+      var c = document.createElement("canvas"); c.width = c.height = FAVICON_SIZE;
+      var g = c.getContext("2d"); g.imageSmoothingQuality = "high";
+      g.drawImage(img, (FAVICON_SIZE - dw) / 2, (FAVICON_SIZE - dh) / 2, dw, dh);
+      URL.revokeObjectURL(src);
+      c.toBlob(function (blob) {
+        blobToB64(blob).then(function (b64) {
+          if (newFavicon) URL.revokeObjectURL(newFavicon.url);
+          newFavicon = { base64: b64, url: URL.createObjectURL(blob) };
+          showFavicon(newFavicon.url); $("fav-reset").hidden = false;
+          if (Math.abs(w / h - 1) > 0.15) msg("m-fav", "정사각형이 아니라서 위아래(또는 양옆)에 빈 공간이 생겨요. 미리보기를 확인해 주세요.");
+          refreshState();
+        });
+      }, "image/png");
+    };
+    img.src = src;
+  });
+
   /* ───── 저장 ───── */
 
   $("b-save").addEventListener("click", function () {
@@ -546,16 +612,19 @@ code { background: var(--cream); padding: 1px 5px; font-size: 13px; }
     var parts = [];
     if (Object.keys(counts).some(function (k) { return counts[k] !== saved.counts[k]; })) parts.push("회차");
     if (newImage) parts.push("정산판 이미지");
+    if (newFavicon) parts.push("파비콘");
     if (styleChanged()) parts.push("글자 스타일");
     var next = { version: Date.now(), counts: counts, style: JSON.parse(JSON.stringify(style)) };
     var files = [{ path: CONFIG_PATH, base64: utf8B64(JSON.stringify(next, null, 2) + "\n") }];
     if (newImage) files.push({ path: TEMPLATE_PATH, base64: newImage.base64 });
+    if (newFavicon) files.push({ path: FAVICON_PATH, base64: newFavicon.base64 });
     $("b-save").disabled = true;
     msg("m-save", "저장하는 중…");
     commit(files, "관리자 수정: " + parts.join("·")).then(function () {
       saved = next; markStyles();
       if (newImage) URL.revokeObjectURL(newImage.url);
       newImage = null; $("file").value = ""; $("file-reset").hidden = true;
+      newFavicon = null; $("fav-file").value = ""; $("fav-reset").hidden = true; msg("m-fav", "");
       refreshState();
       msg("m-save", "저장했어요. 사이트에 반영되는 중… (보통 1~2분)");
       waitForDeploy(next.version, 0);
