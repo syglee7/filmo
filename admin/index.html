@@ -235,8 +235,8 @@ code { background: var(--cream); padding: 1px 5px; font-size: 13px; }
     { key: "total",    label: "Total 숫자",   size: 100, weight: 1.2, wmax: 8,  show: "grid" },
     { key: "etc",      label: "ETC 항목",     size: 100, weight: 0,   wmax: 5,  show: "etc" },
     { head: "저장되는 이미지", color: true },
-    { key: "outNum",   label: "작품별 횟수",  size: 100, weight: 2.4, wmax: 10, show: "out" },
-    { key: "outTotal", label: "Total 숫자",   size: 100, weight: 4.7, wmax: 18, show: "out", kern1: -15 }
+    { key: "outNum",   label: "작품별 횟수",  size: 100, weight: 2.4, wmax: 10, show: "out", kern1: 0,   kmin: -20, kmax: 6,  kstep: 0.5 },
+    { key: "outTotal", label: "Total 숫자",   size: 100, weight: 4.7, wmax: 18, show: "out", kern1: -15, kmin: -40, kmax: 10, kstep: 1 }
   ];
   var OUT_COLOR = "#222222";     // 저장 이미지 숫자 색 기본값 (index.html 의 OUT.color 와 같아야 함)
   var HEX = /^#[0-9a-f]{6}$/i;
@@ -324,7 +324,7 @@ code { background: var(--cream); padding: 1px 5px; font-size: 13px; }
       fs.appendChild(slider(g, "size", 60, 150, 1, function (v) { return v + "%"; }));
       fs.appendChild(slider(g, "weight", 0, g.wmax, 0.1, function (v) { return v.toFixed(1); }));
       if (g.kern1 != null) {
-        fs.appendChild(slider(g, "kern1", -40, 10, 1, function (v) { return String(v); }));
+        fs.appendChild(slider(g, "kern1", g.kmin, g.kmax, g.kstep, function (v) { return String(v); }));
         var hint = document.createElement("p"); hint.className = "hint";
         hint.textContent = "1 간격: 숫자 1과 옆 숫자 사이를 좁히는 값이에요. 작을수록(−) 더 붙습니다.";
         fs.appendChild(hint);

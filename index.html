@@ -291,7 +291,7 @@ footer {
     color: "#222222",                                                  // 숫자 색 (관리자에서 변경 가능)
     // 아래 크기·굵기·자간은 정산판 이미지에 그려진 숫자(29, 41 … / 190)를 픽셀 단위로 맞춰 찾은 값입니다.
     // 이 값(=관리자 페이지 기본값)에서 내 숫자가 원본 숫자와 같은 크기·굵기·높이로 찍힙니다.
-    num:   { size: 62.6, stroke: 2.4, track: 2.5 },                                        // 작품별 횟수
+    num:   { size: 62.6, stroke: 2.4, track: 2.5, kern1: 0 },                                        // 작품별 횟수
     total: { size: 155, stroke: 4.7, track: 4.5, kern1: -15, right: 1576, y: 2265.75 },    // Total 왼쪽 숫자 (오른쪽 끝 x, 밑선 y)
     check: { x: 143, y: 1720, w: 45, h: 32, step: 60.9 }              // 첫 체크 위치와 줄 간격
   };
@@ -304,7 +304,7 @@ footer {
     count:    { size: 100, weight: 1.8 },
     total:    { size: 100, weight: 1.2 },
     etc:      { size: 100, weight: 0 },
-    outNum:   { size: 100, weight: OUT.num.stroke },
+    outNum:   { size: 100, weight: OUT.num.stroke, kern1: OUT.num.kern1 },
     outTotal: { size: 100, weight: OUT.total.stroke, kern1: OUT.total.kern1 }
   };
   var style = {}, onStyleChange = null;
