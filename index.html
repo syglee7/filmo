@@ -288,9 +288,9 @@ footer {
   // 출력 이미지 위에 그리는 위치·크기 (2000×2420 기준)
   var OUT = {
     w: 2000, h: 2420,
-    color: "#131617",
+    color: "#222222",                                                  // 숫자 색 (관리자에서 변경 가능)
     num:   { size: 62,  stroke: 3.2, track: 0 },                     // 작품별 횟수
-    total: { size: 152, stroke: 7,   track: 0, right: 1575, y: 2268 }, // Total 왼쪽 숫자 (오른쪽 끝 x, 밑선 y)
+    total: { size: 152, stroke: 7,   track: 0, kern1: -7, right: 1575, y: 2268 }, // Total 왼쪽 숫자 (오른쪽 끝 x, 밑선 y)
     check: { x: 143, y: 1720, w: 45, h: 32, step: 60.9 }              // 첫 체크 위치와 줄 간격
   };
 
@@ -303,7 +303,7 @@ footer {
     total:    { size: 100, weight: 1.2 },
     etc:      { size: 100, weight: 0 },
     outNum:   { size: 100, weight: OUT.num.stroke },
-    outTotal: { size: 100, weight: OUT.total.stroke }
+    outTotal: { size: 100, weight: OUT.total.stroke, kern1: OUT.total.kern1 }
   };
   var style = {}, onStyleChange = null;
 
@@ -316,17 +316,24 @@ footer {
         size: isFinite(size) && c.size != null ? Math.min(200, Math.max(40, size)) : d.size,
         weight: isFinite(weight) && c.weight != null ? Math.min(20, Math.max(0, weight)) : d.weight
       };
+      if (d.kern1 != null) {      // 숫자 1 양옆 간격 보정 (폰트의 1이 유독 좁아서 떨어져 보임)
+        var kern = Number(c.kern1);
+        style[k].kern1 = isFinite(kern) && c.kern1 != null ? Math.min(20, Math.max(-60, kern)) : d.kern1;
+      }
       if (k.indexOf("out") !== 0) {
         root.setProperty("--s-" + k, style[k].size / 100);
         root.setProperty("--w-" + k, style[k].weight);
       }
     });
+    var color = custom && custom.outColor;
+    style.outColor = /^#[0-9a-f]{6}$/i.test(color || "") ? color : OUT.color;
     if (onStyleChange) onStyleChange();
   }
   function styled(base, st) {
     var k = st.size / 100, o = {};
     for (var key in base) o[key] = base[key];
     o.size = base.size * k; o.track = base.track * k; o.stroke = st.weight;
+    o.kern1 = (st.kern1 || 0) * k;
     return o;
   }
 
@@ -471,14 +478,18 @@ footer {
     ctx.textAlign = "left";
     ctx.lineJoin = ctx.lineCap = "round";
     ctx.lineWidth = Math.max(o.stroke, 0.01);
-    ctx.fillStyle = ctx.strokeStyle = OUT.color;
+    ctx.fillStyle = ctx.strokeStyle = style.outColor;
     var chars = text.split(""), widths = chars.map(function (c) { return ctx.measureText(c).width; });
-    var total = widths.reduce(function (a, b) { return a + b; }, 0) + o.track * (chars.length - 1);
+    // 글자 사이 간격: 기본 자간 + (앞뒤 글자가 1이면 1개당 kern1 만큼 보정)
+    var gaps = chars.slice(1).map(function (c, i) {
+      return o.track + ((chars[i] === "1") + (c === "1")) * (o.kern1 || 0);
+    });
+    var total = widths.reduce(function (a, b) { return a + b; }, 0) + gaps.reduce(function (a, b) { return a + b; }, 0);
     var cx = align === "right" ? x - total : x - total / 2;
     chars.forEach(function (c, i) {
       if (o.stroke > 0) ctx.strokeText(c, cx, y);
       ctx.fillText(c, cx, y);
-      cx += widths[i] + o.track;
+      cx += widths[i] + (gaps[i] || 0);
     });
   }
 

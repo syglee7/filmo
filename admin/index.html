@@ -32,7 +32,7 @@ main.wide { max-width: 940px; }
 }
 .st { border: 0; padding: 12px 0; border-bottom: 1px dashed var(--line); }
 .st legend { float: left; width: 100%; font-weight: 600; margin-bottom: 4px; }
-.st label { display: grid; grid-template-columns: 38px 1fr 52px; align-items: center; gap: 10px; margin: 4px 0; font-weight: 400; clear: both; }
+.st label { display: grid; grid-template-columns: 50px 1fr 52px; align-items: center; gap: 10px; margin: 4px 0; font-weight: 400; clear: both; }
 .st output { text-align: right; font-variant-numeric: tabular-nums; font-size: 14px; }
 .st.changed output { font-weight: 700; }
 input[type=range] { width: 100%; height: 30px; accent-color: var(--ink); }
@@ -89,6 +89,10 @@ code { background: var(--cream); padding: 1px 5px; font-size: 13px; }
   background: repeating-conic-gradient(#f1eedc 0 25%, #fff 0 50%) 0 0 / 16px 16px; }
 .fav .icons img { display: block; object-fit: contain; }
 .fav > div:last-child { flex: 1; min-width: 0; }
+.color { display: flex; gap: 10px; align-items: center; clear: both; }
+.color input[type=color] { width: 56px; height: 46px; padding: 3px; border: 2px solid var(--line); border-radius: 0; background: #fff; cursor: pointer; }
+.color input[type=text] { width: 130px; font-variant-numeric: tabular-nums; text-transform: lowercase; }
+.color input.bad { border-color: var(--bad); }
 </style>
 </head>
 <body>
@@ -229,11 +233,13 @@ code { background: var(--cream); padding: 1px 5px; font-size: 13px; }
     { key: "count",    label: "횟수 숫자",    size: 100, weight: 1.8, wmax: 6,  show: "grid" },
     { key: "total",    label: "Total 숫자",   size: 100, weight: 1.2, wmax: 8,  show: "grid" },
     { key: "etc",      label: "ETC 항목",     size: 100, weight: 0,   wmax: 5,  show: "etc" },
-    { head: "저장되는 이미지" },
+    { head: "저장되는 이미지", color: true },
     { key: "outNum",   label: "작품별 횟수",  size: 100, weight: 3.2, wmax: 10, show: "out" },
-    { key: "outTotal", label: "Total 숫자",   size: 100, weight: 7,   wmax: 18, show: "out" }
+    { key: "outTotal", label: "Total 숫자",   size: 100, weight: 7,   wmax: 18, show: "out", kern1: -7 }
   ];
-  var style = {}, styleInputs = {};
+  var OUT_COLOR = "#222222";     // 저장 이미지 숫자 색 기본값 (index.html 의 OUT.color 와 같아야 함)
+  var HEX = /^#[0-9a-f]{6}$/i;
+  var style = {}, styleInputs = {}, colorInputs = null;
 
   function normalizeStyle(custom) {
     var out = {};
@@ -244,7 +250,10 @@ code { background: var(--cream); padding: 1px 5px; font-size: 13px; }
         size: typeof c.size === "number" ? c.size : g.size,
         weight: typeof c.weight === "number" ? c.weight : g.weight
       };
+      if (g.kern1 != null) out[g.key].kern1 = typeof c.kern1 === "number" ? c.kern1 : g.kern1;
     });
+    var color = custom && custom.outColor;
+    out.outColor = HEX.test(color || "") ? color.toLowerCase() : OUT_COLOR;
     return out;
   }
   function styleChanged() { return JSON.stringify(style) !== JSON.stringify(normalizeStyle(saved && saved.style)); }
@@ -261,25 +270,62 @@ code { background: var(--cream); padding: 1px 5px; font-size: 13px; }
     var label = document.createElement("label");
     var input = document.createElement("input"), out = document.createElement("output");
     input.type = "range"; input.min = min; input.max = max; input.step = step;
-    input.setAttribute("aria-label", g.label + " " + (field === "size" ? "크기" : "굵기"));
+    var names = { size: "크기", weight: "굵기", kern1: "1 간격" };
+    input.setAttribute("aria-label", g.label + " " + names[field]);
     input.addEventListener("input", function () {
       style[g.key][field] = Number(input.value);
       out.textContent = format(style[g.key][field]);
       markStyles(); sendPreview(g.show); refreshState();
     });
-    var name = document.createElement("span"); name.textContent = field === "size" ? "크기" : "굵기";
+    var name = document.createElement("span"); name.textContent = names[field];
     label.appendChild(name); label.appendChild(input); label.appendChild(out);
     styleInputs[g.key + "." + field] = { input: input, out: out, format: format };
     return label;
   }
+  // 저장 이미지 숫자 색: 색상 선택기 + 직접 입력칸
+  function colorRow() {
+    var fs = document.createElement("fieldset"); fs.className = "st"; fs.dataset.key = "outColor";
+    var lg = document.createElement("legend"); lg.textContent = "숫자 색상"; fs.appendChild(lg);
+    var row = document.createElement("div"); row.className = "color";
+    var pick = document.createElement("input"); pick.type = "color"; pick.setAttribute("aria-label", "숫자 색상 선택");
+    var text = document.createElement("input"); text.type = "text"; text.maxLength = 7; text.spellcheck = false;
+    text.autocapitalize = "off"; text.autocomplete = "off"; text.placeholder = OUT_COLOR; text.setAttribute("aria-label", "숫자 색상 코드");
+    function set(value) {
+      style.outColor = value.toLowerCase(); pick.value = style.outColor;
+      markStyles(); sendPreview("out"); refreshState();
+    }
+    pick.addEventListener("input", function () { text.value = pick.value; text.classList.remove("bad"); set(pick.value); });
+    text.addEventListener("input", function () {
+      var v = text.value.trim(); if (v && v[0] !== "#") v = "#" + v;
+      var ok = HEX.test(v); text.classList.toggle("bad", !ok);
+      if (ok) set(v);
+    });
+    text.addEventListener("blur", function () { text.value = style.outColor; text.classList.remove("bad"); });
+    row.appendChild(pick); row.appendChild(text); fs.appendChild(row);
+    var hint = document.createElement("p"); hint.className = "hint";
+    hint.textContent = "작품별 횟수와 Total 숫자에 함께 적용됩니다.";
+    fs.appendChild(hint);
+    colorInputs = { pick: pick, text: text };
+    return fs;
+  }
   function buildStyles() {
     var box = $("styles"); box.innerHTML = "";
     STYLE_GROUPS.forEach(function (g) {
-      if (g.head) { var h = document.createElement("h3"); h.textContent = g.head; return box.appendChild(h); }
+      if (g.head) {
+        var h = document.createElement("h3"); h.textContent = g.head; box.appendChild(h);
+        if (g.color) box.appendChild(colorRow());
+        return;
+      }
       var fs = document.createElement("fieldset"); fs.className = "st"; fs.dataset.key = g.key;
       var lg = document.createElement("legend"); lg.textContent = g.label; fs.appendChild(lg);
       fs.appendChild(slider(g, "size", 60, 150, 1, function (v) { return v + "%"; }));
       fs.appendChild(slider(g, "weight", 0, g.wmax, 0.1, function (v) { return v.toFixed(1); }));
+      if (g.kern1 != null) {
+        fs.appendChild(slider(g, "kern1", -40, 10, 1, function (v) { return String(v); }));
+        var hint = document.createElement("p"); hint.className = "hint";
+        hint.textContent = "1 간격: 숫자 1과 옆 숫자 사이를 좁히는 값이에요. 작을수록(−) 더 붙습니다.";
+        fs.appendChild(hint);
+      }
       box.appendChild(fs);
     });
   }
@@ -288,13 +334,14 @@ code { background: var(--cream); padding: 1px 5px; font-size: 13px; }
       var p = id.split("."), c = styleInputs[id];
       c.input.value = style[p[0]][p[1]]; c.out.textContent = c.format(style[p[0]][p[1]]);
     });
+    colorInputs.pick.value = colorInputs.text.value = style.outColor; colorInputs.text.classList.remove("bad");
     markStyles();
   }
   function markStyles() {
     var base = normalizeStyle(saved && saved.style);
     Array.prototype.forEach.call($("styles").querySelectorAll(".st"), function (fs) {
       var k = fs.dataset.key;
-      fs.classList.toggle("changed", style[k].size !== base[k].size || style[k].weight !== base[k].weight);
+      fs.classList.toggle("changed", JSON.stringify(style[k]) !== JSON.stringify(base[k]));
     });
   }
   buildStyles();
