@@ -1,0 +1,557 @@
+<!DOCTYPE html>
+<html lang="ko">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>2026 강찬 필모정산</title>
+<meta name="description" content="2026 강찬 필모정산판 만들기">
+<meta property="og:title" content="2026 강찬 필모정산">
+<meta property="og:description" content="나만의 2026 필모정산판을 만들어 보세요">
+<meta name="theme-color" content="#ffffe8">
+<link rel="icon" type="image/png" href="assets/check1.png">
+<link rel="preload" href="fonts/MongSooooShyB.woff2" as="font" type="font/woff2" crossorigin>
+<link rel="preload" href="fonts/TDTDTadakTadak.woff2" as="font" type="font/woff2" crossorigin>
+<style>
+/*
+  치수 기준: 시안(1920px 캔버스)의 1px = 0.01rem.
+  모바일은 "콘텐츠 1060 + 양옆 여백 50씩 = 1160"이 화면 폭에 꽉 차도록 비례 축소되고,
+  PC는 --page-max 폭에서 멈춰 확대된 상태로 가운데 정렬됩니다.
+*/
+@font-face {
+  font-family: "Mong";
+  src: url("fonts/MongSooooShyB.woff2") format("woff2");
+  font-display: swap;
+}
+@font-face {
+  font-family: "Tadak";
+  src: url("fonts/TDTDTadakTadak.woff2") format("woff2");
+  font-display: swap;
+}
+:root {
+  --page-max: 680px;        /* PC에서의 전체 폭 (콘텐츠는 이 값의 약 91%) */
+  --ink: #584d41;           /* 글자·선 색 */
+  --hl: #a0eaff;            /* 하늘색 형광펜 */
+  --cream: #fbfbd5;
+  --paper: #ffffe8;
+}
+html {
+  font-size: calc(min(100vw, var(--page-max)) / 11.6);
+  -webkit-text-size-adjust: 100%;
+  text-size-adjust: 100%;
+}
+* { box-sizing: border-box; margin: 0; padding: 0; }
+body {
+  background: var(--paper) url("assets/bg.png") center top / 19.2rem auto repeat;
+  color: var(--ink);
+  font-family: "Mong", "Apple SD Gothic Neo", "Malgun Gothic", sans-serif;
+  overflow-x: hidden;
+  -webkit-tap-highlight-color: transparent;
+}
+img { display: block; }
+button { font: inherit; color: inherit; background: none; border: 0; cursor: pointer; }
+.inner { width: 11.6rem; margin: 0 auto; position: relative; }
+.sr-only {
+  position: absolute; width: 1px; height: 1px; overflow: hidden;
+  clip: rect(0 0 0 0); clip-path: inset(50%); white-space: nowrap;
+}
+
+/* ───────── 타이틀 ───────── */
+.hero { padding-top: 1.52rem; }
+.hero img { width: 8.82rem; height: 4.29rem; margin-left: 1.8rem; }
+
+/* ───────── 필모카운트 ───────── */
+.count { padding-top: .62rem; }
+.grid {
+  list-style: none; position: relative;
+  width: 11rem; margin: 0 auto;
+  display: grid; grid-template-columns: 1fr 1fr;
+}
+/* 세로 점선 */
+.grid::before {
+  content: ""; position: absolute; left: 50%; top: .41rem; bottom: .35rem;
+  width: .03rem; margin-left: -.015rem;
+  background: repeating-linear-gradient(to bottom, var(--ink) 0 .03rem, transparent .03rem .1rem);
+}
+.cell { position: relative; height: 4.25rem; padding-top: .52rem; text-align: center; }
+/* 가로 점선 (각 행의 왼쪽 칸에서 양쪽으로 그림) */
+.cell:nth-child(odd):not(:nth-last-child(-n+2))::after {
+  content: ""; position: absolute; left: .27rem; bottom: -.02rem;
+  width: 10.48rem; height: .03rem;
+  background: repeating-linear-gradient(to right, var(--ink) 0 .03rem, transparent .03rem .1rem);
+}
+.work img { width: 1.81rem; height: 1.81rem; margin: 0 auto; border-radius: 50%; }
+.work h2 {
+  margin-top: .28rem; height: .46rem; line-height: .46rem;
+  font-size: .39rem; font-weight: normal; white-space: nowrap;
+}
+.work h2 small { font-family: "Tadak", sans-serif; font-size: .26rem; margin-left: .1rem; }
+.counter {
+  position: relative; width: 3.72rem; height: .52rem; margin: .18rem auto 0;
+  font-family: "Tadak", sans-serif; font-size: .66rem; line-height: .52rem;
+  -webkit-text-stroke: .018rem var(--ink);
+}
+.step {
+  position: absolute; top: 0; width: .52rem; height: .52rem;
+  border: .035rem solid var(--ink); border-radius: 50%;
+  touch-action: manipulation;
+}
+.step::before, .step.plus::after {
+  content: ""; position: absolute; left: 50%; top: 50%;
+  width: .17rem; height: .04rem; margin: -.02rem 0 0 -.085rem;
+  background: var(--ink); border-radius: .02rem;
+}
+.step.plus::after { transform: rotate(90deg); }
+.step.minus { left: 0; }
+.step.plus { right: 0; }
+.step:active { background: var(--cream); }
+/* 버튼을 누르기 쉽게 터치 영역만 넓힘 */
+.step > span { position: absolute; inset: -.2rem; }
+.counter input {
+  position: absolute; left: .63rem; top: -.06rem; width: 1.04rem; height: .6rem;
+  border: 0; border-radius: 0; outline: 0; background: none; appearance: none;
+  font: inherit; color: inherit; text-align: center; line-height: .56rem;
+  -webkit-text-stroke: inherit;
+  /* 하늘색 형광펜 밑줄 */
+  background: linear-gradient(var(--hl), var(--hl)) center bottom / .64rem .08rem no-repeat;
+}
+.counter input:focus { background-size: 1.04rem .08rem; }
+.counter .slash { position: absolute; left: 1.72rem; width: .43rem; text-align: center; }
+.counter .max { position: absolute; left: 2.13rem; width: 1rem; text-align: center; }
+
+/* Total */
+.total { text-align: left; padding: 0; font-family: "Tadak", sans-serif; }
+.total .label {
+  position: absolute; left: 1.96rem; top: 1.12rem;
+  font-size: .6rem; line-height: .6rem; letter-spacing: .012rem;
+  -webkit-text-stroke: .014rem var(--ink);
+  background: linear-gradient(var(--hl), var(--hl)) left bottom / 100% .14rem no-repeat;
+  padding: 0 .02rem .03rem;
+}
+.total .num {
+  position: absolute; right: .8rem; top: 1.82rem;
+  font-size: 1.22rem; line-height: 1rem; white-space: nowrap;
+  -webkit-text-stroke: .012rem var(--ink);
+}
+.total .num .sum { margin-right: .08rem; }
+
+/* ───────── ETC ───────── */
+.etc {
+  margin-top: 1.63rem; height: 15.95rem; padding-top: 1.13rem;
+  background: var(--cream) url("assets/bg_etc.png") center top / 19.2rem 15.95rem repeat-x;
+}
+.frame {
+  width: 10.6rem; height: 13.36rem; margin: 0 auto; padding-top: 1.86rem;
+  background: url("assets/frame.png") center / 100% 100% no-repeat;
+}
+.checks { list-style: none; }
+.checks button {
+  display: flex; align-items: center; gap: .26rem;
+  height: 1rem; padding: 0 .3rem 0 1.66rem; width: 100%;
+  font-size: .47rem; line-height: 1; text-align: left; white-space: nowrap;
+  touch-action: manipulation;
+}
+.checks .dot {
+  flex: none; width: .38rem; height: .38rem;
+  border: .035rem solid var(--ink); border-radius: 50%;
+}
+.checks [aria-checked="true"] .dot { background: var(--ink); }
+
+.picker {
+  display: flex; width: 5.38rem; height: .89rem; margin: .73rem 0 0 2.61rem;
+  border: .03rem solid var(--ink); background: #fff;
+}
+.picker .label {
+  flex: none; width: 2.59rem; background: var(--ink); color: var(--paper);
+  font-size: .385rem; line-height: .83rem; text-align: center; white-space: nowrap;
+}
+.picker button {
+  flex: 1; border-left: .03rem solid var(--ink);
+  display: flex; align-items: center; justify-content: center;
+  touch-action: manipulation;
+}
+.picker .label + button { border-left: 0; }
+.picker button img { width: .49rem; height: .35rem; }
+.picker [aria-checked="true"] { background: var(--cream); }
+
+/* ───────── 저장 + 출력 이미지 ───────── */
+.out { padding: .98rem 0 1.75rem; }
+.save { display: block; width: 5.85rem; height: 1.84rem; margin: 0 auto; touch-action: manipulation; }
+.save img { width: 100%; height: 100%; }
+.save:active { transform: translateY(.03rem); }
+.result { width: 10.6rem; margin: .89rem auto 0; aspect-ratio: 2000 / 2420; }
+.result img, .result canvas { width: 100%; height: 100%; display: block; }
+.result [hidden] { display: none; }
+
+/* ───────── 하단 카피 ───────── */
+footer {
+  height: .7rem; background: var(--cream); color: #e1e1a9;
+  font-family: "Tadak", sans-serif; font-size: .32rem; line-height: .74rem; text-align: center;
+}
+
+.toast {
+  position: fixed; left: 50%; bottom: 12vh; transform: translateX(-50%);
+  max-width: 86vw; padding: 12px 18px; border-radius: 999px;
+  background: var(--ink); color: var(--paper);
+  font-size: 15px; line-height: 1.3; white-space: nowrap;
+  opacity: 0; pointer-events: none; transition: opacity .25s;
+}
+.toast.on { opacity: 1; }
+
+:focus-visible { outline: 2px solid var(--hl); outline-offset: 2px; }
+.counter input:focus-visible { outline: 0; }
+</style>
+</head>
+<body>
+
+<header class="hero">
+  <div class="inner">
+    <h1><img src="assets/tit.png" width="882" height="429" alt="2026 강찬 필모정산"></h1>
+  </div>
+</header>
+
+<main>
+  <section class="count" aria-label="작품별 관람 횟수">
+    <div class="inner"><ul class="grid" id="grid"></ul></div>
+  </section>
+
+  <section class="etc" aria-label="ETC">
+    <div class="inner">
+      <div class="frame">
+        <h2 class="sr-only">ETC.</h2>
+        <ul class="checks" id="checks"></ul>
+        <div class="picker" role="radiogroup" aria-label="체크박스 스타일" id="picker">
+          <span class="label" aria-hidden="true">체크박스 스타일</span>
+        </div>
+      </div>
+    </div>
+  </section>
+
+  <section class="out">
+    <div class="inner">
+      <button class="save" id="save" type="button"><img src="assets/save.png" width="585" height="184" alt="이미지 저장하기"></button>
+      <div class="result">
+        <img id="preview" alt="내 2026 강찬 필모정산판" hidden>
+        <canvas id="canvas" width="2000" height="2420"></canvas>
+      </div>
+    </div>
+  </section>
+</main>
+
+<footer>@eehaem</footer>
+<div class="toast" id="toast" role="status"></div>
+
+<script>
+(function () {
+  "use strict";
+
+  /* ══════════ 설정 (내용 수정은 여기서) ══════════ */
+
+  var FILE_NAME = "2026찬이필모정산완료.jpg";
+
+  // 작품: x/y = 출력 이미지(2000×2420)에서 내 횟수가 찍히는 위치(가운데 x, 글자 밑선 y)
+  var WORKS = [
+    { name: "나르치스와 골드문트", img: "work1.png", x: 660,  y: 941 },
+    { name: "헤이그",             img: "work2.png", x: 1129, y: 940 },
+    { name: "어둑시니",           img: "work3.png", x: 1592, y: 940 },
+    { name: "죽음에 관하여",      img: "work4.png", x: 969,  y: 1451 },
+    { name: "다이브",             img: "work5.png", x: 1509, y: 1451 },
+    { name: "언더 문보우",        img: "work6.png", x: 1209, y: 1923 },
+    { name: "WBB:", sub: "We Borrowed Brokenness", img: "work7.png", x: 1729, y: 1923 }
+  ];
+
+  // 총 회차와 정산판 이미지는 관리자 페이지(/admin)에서 수정합니다 → config.json 에 저장됨.
+  // 아래 값은 config.json 을 읽지 못했을 때만 쓰는 예비값입니다.
+  var FALLBACK_COUNTS = { "나르치스와 골드문트": 29, "헤이그": 41, "어둑시니": 40, "죽음에 관하여": 35, "다이브": 32, "언더 문보우": 6, "WBB": 7 };
+
+  var ETC = [
+    "불후의 명곡 <2026 연예계 가왕전> 특집",
+    "[보이는 라디오] 굿모닝FM 테이입니다",
+    "신세계 블루밍 콘서트",
+    "등등곡 - 고양",
+    "한여름 밤의 다이브",
+    "[리딩] 오사카 민들레 피리 - 낮",
+    "[리딩] 오사카 민들레 피리 - 밤",
+    "[리딩] 애프터 나인",
+    "[리딩] 마녀는 아이돌을 좋아해"
+  ];
+
+  // 체크 스타일 (첫 번째가 기본값)
+  var CHECK_STYLES = [
+    { name: "분홍색", img: "check1.png" },
+    { name: "하늘색", img: "check2.png" },
+    { name: "흰색",   img: "check3.png" }
+  ];
+
+  // 출력 이미지 위에 그리는 위치·크기 (2000×2420 기준)
+  var OUT = {
+    w: 2000, h: 2420,
+    color: "#131617",
+    num:   { size: 62,  stroke: 3.2, track: -1 },                     // 작품별 횟수
+    total: { size: 152, stroke: 7,   track: -3, right: 1575, y: 2268 }, // Total 왼쪽 숫자 (오른쪽 끝 x, 밑선 y)
+    check: { x: 143, y: 1720, w: 45, h: 32, step: 60.9 }              // 첫 체크 위치와 줄 간격
+  };
+
+  function loadConfig() {
+    // 분 단위로 주소를 바꿔 수정 내용이 오래 캐시되지 않게 함
+    return fetch("config.json?t=" + Math.floor(Date.now() / 60000), { cache: "no-store" })
+      .then(function (r) { return r.ok ? r.json() : null; })
+      .catch(function () { return null; });
+  }
+
+  loadConfig().then(function (cfg) {
+    var counts = (cfg && cfg.counts) || FALLBACK_COUNTS;
+    WORKS.forEach(function (w) {
+      var n = counts[w.name.replace(":", "")];
+      w.max = Math.max(0, parseInt(n, 10) || 0);
+    });
+    start(cfg && cfg.version ? "?v=" + cfg.version : "");
+  });
+
+  function start(version) {
+
+  /* ══════════ 상태 ══════════ */
+
+  var state = {
+    counts: WORKS.map(function () { return 0; }),
+    etc: ETC.map(function () { return false; }),
+    style: 0
+  };
+
+  var $ = function (id) { return document.getElementById(id); };
+  var canvas = $("canvas"), ctx = canvas.getContext("2d");
+  var preview = $("preview");
+  var inputs = [], sumEl;
+
+  /* ══════════ 화면 만들기 ══════════ */
+
+  function el(tag, attrs, html) {
+    var n = document.createElement(tag);
+    for (var k in attrs) n.setAttribute(k, attrs[k]);
+    if (html != null) n.innerHTML = html;
+    return n;
+  }
+
+  WORKS.forEach(function (w, i) {
+    var li = el("li", { "class": "cell work" });
+    li.appendChild(el("img", { src: "assets/" + w.img, alt: "", width: 181, height: 181 }));
+    li.appendChild(el("h2", {}, w.name + (w.sub ? "<small>" + w.sub + "</small>" : "")));
+
+    var label = w.name.replace(":", "") + " 관람 횟수";
+    var box = el("div", { "class": "counter" });
+    var minus = el("button", { "class": "step minus", type: "button", "aria-label": label + " 1회 빼기" }, "<span></span>");
+    var plus  = el("button", { "class": "step plus",  type: "button", "aria-label": label + " 1회 더하기" }, "<span></span>");
+    var input = el("input", {
+      type: "text", inputmode: "numeric", pattern: "[0-9]*", autocomplete: "off",
+      maxlength: String(w.max).length, "aria-label": label + " (최대 " + w.max + "회)"
+    });
+    box.appendChild(minus);
+    box.appendChild(input);
+    box.appendChild(el("span", { "class": "slash", "aria-hidden": "true" }, "/"));
+    box.appendChild(el("span", { "class": "max", "aria-hidden": "true" }, String(w.max)));
+    box.appendChild(plus);
+    li.appendChild(box);
+    $("grid").appendChild(li);
+    inputs.push(input);
+
+    minus.addEventListener("click", function () { setCount(i, state.counts[i] - 1, true); });
+    plus.addEventListener("click",  function () { setCount(i, state.counts[i] + 1, true); });
+    input.addEventListener("input", function () {
+      var digits = input.value.replace(/\D/g, "");
+      setCount(i, digits === "" ? 0 : parseInt(digits, 10), digits !== "");
+    });
+    input.addEventListener("focus", function () { input.select(); });
+    input.addEventListener("keydown", function (e) { if (e.key === "Enter") input.blur(); });
+  });
+
+  var totalMax = WORKS.reduce(function (s, w) { return s + w.max; }, 0);
+  var totalLi = el("li", { "class": "cell total" },
+    '<span class="label">Total</span>' +
+    '<span class="num"><span class="sum" id="sum" aria-live="polite"></span>/' + totalMax + "</span>");
+  $("grid").appendChild(totalLi);
+  sumEl = $("sum");
+
+  ETC.forEach(function (text, i) {
+    var li = el("li");
+    var b = el("button", { type: "button", role: "checkbox", "aria-checked": "false" });
+    b.appendChild(el("span", { "class": "dot" }));
+    b.appendChild(document.createTextNode(text));
+    b.addEventListener("click", function () {
+      state.etc[i] = !state.etc[i];
+      b.setAttribute("aria-checked", String(state.etc[i]));
+      render();
+    });
+    li.appendChild(b);
+    $("checks").appendChild(li);
+  });
+
+  var styleButtons = CHECK_STYLES.map(function (s, i) {
+    var b = el("button", { type: "button", role: "radio", "aria-checked": String(i === state.style), "aria-label": s.name + " 체크" });
+    b.appendChild(el("img", { src: "assets/" + s.img, alt: "", width: 49, height: 35 }));
+    b.addEventListener("click", function () {
+      state.style = i;
+      styleButtons.forEach(function (o, j) { o.setAttribute("aria-checked", String(j === i)); });
+      render();
+    });
+    $("picker").appendChild(b);
+    return b;
+  });
+
+  /* ══════════ 횟수 ══════════ */
+
+  // show: 입력칸에 숫자를 써 넣을지 (직접 지워서 빈칸이 된 경우엔 빈칸 유지)
+  function setCount(i, value, show) {
+    var v = Math.max(0, Math.min(WORKS[i].max, value || 0));
+    state.counts[i] = v;
+    var text = show ? String(v) : "";
+    if (inputs[i].value !== text) inputs[i].value = text;
+    var touched = inputs.some(function (inp) { return inp.value !== ""; });
+    sumEl.textContent = touched ? String(sum()) : "";
+    render();
+  }
+  function sum() { return state.counts.reduce(function (a, b) { return a + b; }, 0); }
+
+  /* ══════════ 출력 이미지 ══════════ */
+
+  var template = new Image(), checkImgs = [], ready = false;
+  var blob = null, blobUrl = null, timer = null, canExport = true;
+
+  function loadImage(img, src) {
+    return new Promise(function (ok, fail) { img.onload = ok; img.onerror = fail; img.src = src; });
+  }
+
+  // 글자를 한 자씩 찍어 자간을 직접 조절 (align: "center" | "right")
+  function drawNumber(text, x, y, o, align) {
+    ctx.font = o.size + 'px "Tadak"';
+    ctx.textBaseline = "alphabetic";
+    ctx.textAlign = "left";
+    ctx.lineJoin = ctx.lineCap = "round";
+    ctx.lineWidth = o.stroke;
+    ctx.fillStyle = ctx.strokeStyle = OUT.color;
+    var chars = text.split(""), widths = chars.map(function (c) { return ctx.measureText(c).width; });
+    var total = widths.reduce(function (a, b) { return a + b; }, 0) + o.track * (chars.length - 1);
+    var cx = align === "right" ? x - total : x - total / 2;
+    chars.forEach(function (c, i) {
+      ctx.strokeText(c, cx, y);
+      ctx.fillText(c, cx, y);
+      cx += widths[i] + o.track;
+    });
+  }
+
+  function draw() {
+    ctx.drawImage(template, 0, 0, OUT.w, OUT.h);
+    WORKS.forEach(function (w, i) { drawNumber(String(state.counts[i]), w.x, w.y, OUT.num, "center"); });
+    drawNumber(String(sum()), OUT.total.right, OUT.total.y, OUT.total, "right");
+    var c = OUT.check, img = checkImgs[state.style];
+    state.etc.forEach(function (on, i) {
+      if (on) ctx.drawImage(img, c.x, Math.round(c.y + c.step * i), c.w, c.h);
+    });
+  }
+
+  function exportBlob() {
+    return new Promise(function (ok) {
+      if (!canExport) return ok(null);
+      try {
+        canvas.toBlob(function (b) { ok(b); }, "image/jpeg", 0.93);
+      } catch (e) { canExport = false; ok(null); }   // 파일을 더블클릭으로 연 경우(file://) 등
+    });
+  }
+
+  function refresh() {
+    timer = null;
+    return exportBlob().then(function (b) {
+      blob = b;
+      if (!b) return;
+      var url = URL.createObjectURL(b), old = blobUrl;
+      blobUrl = url;
+      preview.onload = function () {
+        preview.hidden = false; canvas.hidden = true;   // <img>여야 길게 눌러 저장 가능
+        if (old) URL.revokeObjectURL(old);
+      };
+      preview.src = url;
+    });
+  }
+
+  function render() {
+    if (!ready) return;
+    draw();
+    blob = null;
+    clearTimeout(timer);
+    timer = setTimeout(refresh, 180);
+  }
+
+  /* ══════════ 저장 ══════════ */
+
+  var toastTimer;
+  function toast(msg) {
+    var t = $("toast");
+    t.textContent = msg; t.classList.add("on");
+    clearTimeout(toastTimer);
+    toastTimer = setTimeout(function () { t.classList.remove("on"); }, 3200);
+  }
+  function longPressHint() {
+    $("preview").scrollIntoView({ behavior: "smooth", block: "center" });
+    toast("이미지를 길게 눌러 저장해 주세요");
+  }
+
+  var ua = navigator.userAgent;
+  var isIOS = /iP(hone|ad|od)/.test(ua) || (navigator.platform === "MacIntel" && navigator.maxTouchPoints > 1);
+  var isInApp = /KAKAOTALK|Instagram|FBAN|FBAV|Line\/|NAVER|DaumApps|Twitter|; wv\)/i.test(ua);
+
+  function download(b) {
+    var a = document.createElement("a");
+    a.href = URL.createObjectURL(b);
+    a.download = FILE_NAME;
+    document.body.appendChild(a);
+    a.click();
+    a.remove();
+    setTimeout(function () { URL.revokeObjectURL(a.href); }, 4000);
+  }
+
+  function save() {
+    if (!ready) return;
+    var pending = timer !== null || !blob;
+    clearTimeout(timer);
+    (pending ? refresh() : Promise.resolve()).then(function () {
+      if (!blob) return longPressHint();
+      // 아이폰·인앱 브라우저는 파일 다운로드가 막혀 있어 공유 시트로 저장
+      if (isIOS || isInApp) {
+        var file = new File([blob], FILE_NAME, { type: "image/jpeg" });
+        if (navigator.canShare && navigator.canShare({ files: [file] })) {
+          return navigator.share({ files: [file] }).catch(function (e) {
+            if (e && e.name !== "AbortError") longPressHint();
+          });
+        }
+        return longPressHint();
+      }
+      download(blob);
+    });
+  }
+  $("save").addEventListener("click", save);
+
+  /* ══════════ 시작 ══════════ */
+
+  var fonts = document.fonts
+    ? Promise.all([
+        document.fonts.load(OUT.num.size + 'px "Tadak"', "0123456789"),
+        document.fonts.load('40px "Mong"', "가")
+      ]).catch(function () {})
+    : Promise.resolve();
+
+  Promise.all([
+    loadImage(template, "assets/template.jpg" + version),
+    Promise.all(CHECK_STYLES.map(function (s, i) {
+      checkImgs[i] = new Image();
+      return loadImage(checkImgs[i], "assets/" + s.img);
+    })),
+    fonts
+  ]).then(function () {
+    ready = true;
+    draw();
+    refresh();
+  });
+
+  } // start
+})();
+</script>
+</body>
+</html>

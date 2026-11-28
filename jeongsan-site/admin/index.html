@@ -1,0 +1,462 @@
+<!DOCTYPE html>
+<html lang="ko">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<meta name="robots" content="noindex, nofollow">
+<title>필모정산 관리자</title>
+<link rel="icon" type="image/png" href="../assets/check1.png">
+<style>
+:root { --ink: #584d41; --hl: #a0eaff; --cream: #fbfbd5; --paper: #ffffe8; --line: #d9d3b8; --bad: #c0392b; --ok: #2e7d4f; }
+* { box-sizing: border-box; margin: 0; padding: 0; }
+body {
+  background: var(--paper); color: var(--ink);
+  font: 16px/1.55 -apple-system, BlinkMacSystemFont, "Apple SD Gothic Neo", "Malgun Gothic", "Noto Sans KR", sans-serif;
+  padding: 32px 16px 80px;
+}
+main { max-width: 520px; margin: 0 auto; }
+h1 { font-size: 22px; margin-bottom: 4px; }
+h1 + p { color: #8a7f70; font-size: 14px; margin-bottom: 24px; }
+h2 { font-size: 17px; margin-bottom: 12px; }
+section { background: #fff; border: 2px solid var(--ink); padding: 22px 20px; margin-bottom: 18px; }
+section[hidden] { display: none; }
+label { display: block; font-size: 14px; font-weight: 600; margin: 14px 0 6px; }
+label small { font-weight: 400; color: #8a7f70; }
+input[type=text], input[type=password], input[type=number] {
+  width: 100%; height: 46px; padding: 0 12px; font: inherit; font-size: 16px; color: inherit;
+  border: 2px solid var(--line); border-radius: 0; background: #fff; outline: 0; appearance: none;
+}
+input:focus { border-color: var(--ink); background: var(--cream); }
+button {
+  font: inherit; font-weight: 700; cursor: pointer; border: 2px solid var(--ink); border-radius: 999px;
+  height: 48px; padding: 0 22px; background: var(--ink); color: var(--paper);
+}
+button.ghost { background: none; color: var(--ink); }
+button.link { border: 0; background: none; color: #8a7f70; font-weight: 400; font-size: 14px; text-decoration: underline; height: auto; padding: 0; }
+button:disabled { opacity: .45; cursor: default; }
+.actions { display: flex; gap: 10px; align-items: center; flex-wrap: wrap; margin-top: 20px; }
+.hint { font-size: 13.5px; color: #8a7f70; margin-top: 8px; }
+.hint a { color: inherit; }
+.msg { font-size: 14px; margin-top: 14px; padding: 10px 12px; background: var(--cream); white-space: pre-line; }
+.msg:empty { display: none; }
+.msg.bad { color: var(--bad); background: #fdecea; }
+.msg.ok { color: var(--ok); background: #e9f6ee; }
+ol.steps { margin: 4px 0 4px 20px; font-size: 14px; }
+ol.steps li { margin: 4px 0; }
+code { background: var(--cream); padding: 1px 5px; font-size: 13px; }
+
+.rows { border-top: 2px solid var(--line); }
+.row { display: flex; align-items: center; gap: 12px; padding: 10px 0; border-bottom: 1px dashed var(--line); }
+.row span { flex: 1; font-weight: 600; }
+.row input { width: 96px; text-align: center; font-size: 18px; font-weight: 700; }
+.row.total { border-bottom: 0; }
+.row.total b { width: 96px; text-align: center; font-size: 20px; background: linear-gradient(var(--hl), var(--hl)) center 85% / 70% 8px no-repeat; }
+.changed input { border-color: var(--ink); background: var(--cream); }
+
+.thumb { display: flex; gap: 16px; align-items: flex-start; }
+.thumb img { width: 150px; aspect-ratio: 2000 / 2420; object-fit: cover; border: 2px solid var(--line); background: var(--cream); }
+.thumb div { flex: 1; min-width: 0; }
+.file { display: inline-flex; align-items: center; justify-content: center; height: 44px; padding: 0 18px; margin: 0;
+  border: 2px solid var(--ink); border-radius: 999px; font-weight: 700; cursor: pointer; }
+.file input { position: absolute; width: 1px; height: 1px; opacity: 0; }
+.file:focus-within { background: var(--cream); }
+
+</style>
+</head>
+<body>
+<main>
+  <h1>필모정산 관리자</h1>
+  <p>총 회차와 정산판 이미지를 수정합니다.</p>
+
+  <section id="s-loading"><p>불러오는 중…</p></section>
+
+  <!-- 로그인 -->
+  <section id="s-login" hidden>
+    <h2>로그인</h2>
+    <form id="f-login">
+      <label for="pw">비밀번호</label>
+      <input id="pw" type="password" autocomplete="current-password" required>
+      <div class="actions">
+        <button type="submit">들어가기</button>
+        <button type="button" class="link" id="to-setup">비밀번호를 잊었거나 토큰이 만료됐어요</button>
+      </div>
+      <p class="msg bad" id="m-login"></p>
+    </form>
+  </section>
+
+  <!-- 처음 설정 / 재설정 -->
+  <section id="s-setup" hidden>
+    <h2 id="setup-title">처음 설정</h2>
+    <p class="hint">GitHub 접근 토큰을 비밀번호로 암호화해 저장소에 넣어 둡니다. 한 번만 하면 이후에는 비밀번호만으로 들어올 수 있어요.</p>
+    <form id="f-setup">
+      <label for="owner">GitHub 아이디 <small>(저장소 주인)</small></label>
+      <input id="owner" type="text" autocomplete="off" autocapitalize="off" spellcheck="false" required>
+      <label for="repo">저장소 이름</label>
+      <input id="repo" type="text" autocomplete="off" autocapitalize="off" spellcheck="false" required>
+      <label for="token">접근 토큰 <small>(github_pat_ 로 시작)</small></label>
+      <input id="token" type="password" autocomplete="off" required>
+      <ol class="steps hint">
+        <li>GitHub → Settings → Developer settings → Personal access tokens → <b>Fine-grained tokens</b> → Generate new token</li>
+        <li>Repository access: <b>Only select repositories</b> → 이 사이트 저장소만 선택</li>
+        <li>Permissions → Repository permissions → <b>Contents: Read and write</b></li>
+      </ol>
+      <label for="npw">관리자 비밀번호 <small>(12자 이상)</small></label>
+      <input id="npw" type="password" autocomplete="new-password" minlength="12" required>
+      <label for="npw2">비밀번호 확인</label>
+      <input id="npw2" type="password" autocomplete="new-password" minlength="12" required>
+      <div class="actions">
+        <button type="submit" id="b-setup">설정 저장</button>
+        <button type="button" class="link" id="to-login" hidden>로그인으로 돌아가기</button>
+      </div>
+      <p class="msg" id="m-setup"></p>
+    </form>
+  </section>
+
+  <!-- 편집 -->
+  <div id="s-edit" hidden>
+    <section>
+      <h2>작품별 총 회차</h2>
+      <div class="rows" id="rows"></div>
+      <p class="hint">Total은 자동으로 계산됩니다.</p>
+    </section>
+
+    <section>
+      <h2>정산판 이미지</h2>
+      <div class="thumb">
+        <img id="tpl" alt="현재 정산판 이미지">
+        <div>
+          <label class="file">새 이미지 선택<input id="file" type="file" accept="image/jpeg,image/png"></label>
+          <p class="hint" id="file-info">2000×2420 크기의 JPG 또는 PNG. 사진·체크박스 위치는 그대로 두고 숫자만 바꾼 이미지여야 합니다.</p>
+          <button type="button" class="link" id="file-reset" hidden>선택 취소</button>
+        </div>
+      </div>
+      <p class="msg bad" id="m-file"></p>
+    </section>
+
+    <section class="savebar">
+      <p class="msg" id="m-warn"></p>
+      <div class="actions" style="margin-top:0">
+        <button type="button" id="b-save" disabled>저장하고 사이트에 반영</button>
+        <a class="hint" href="../" target="_blank" rel="noopener">사이트 열기</a>
+      </div>
+      <p class="msg" id="m-save"></p>
+    </section>
+  </div>
+</main>
+
+<script>
+(function () {
+  "use strict";
+
+  var API = "https://api.github.com";
+  var KEY_PATH = "admin/key.json", CONFIG_PATH = "config.json", TEMPLATE_PATH = "assets/template.jpg";
+  var TPL_W = 2000, TPL_H = 2420, PBKDF2_ITER = 600000;
+
+  var $ = function (id) { return document.getElementById(id); };
+  var auth = null;          // { owner, repo, branch, token }  ← 메모리에만 보관
+  var keyFile = null;       // 저장소에 있는 암호화된 토큰 정보
+  var saved = null;         // 현재 저장된 config
+  var newImage = null;      // { base64, url }
+
+  function show(id) {
+    ["s-loading", "s-login", "s-setup", "s-edit"].forEach(function (s) { $(s).hidden = s !== id; });
+  }
+  function msg(id, text, kind) { var m = $(id); m.textContent = text || ""; m.className = "msg" + (kind ? " " + kind : ""); }
+
+  /* ───── base64 / 암호화 ───── */
+
+  function toB64(buf) {
+    var b = new Uint8Array(buf), s = "";
+    for (var i = 0; i < b.length; i += 0x8000) s += String.fromCharCode.apply(null, b.subarray(i, i + 0x8000));
+    return btoa(s);
+  }
+  function fromB64(s) { return Uint8Array.from(atob(s), function (c) { return c.charCodeAt(0); }); }
+  function utf8B64(text) { return toB64(new TextEncoder().encode(text)); }
+
+  function deriveKey(password, salt, iterations) {
+    return crypto.subtle.importKey("raw", new TextEncoder().encode(password), "PBKDF2", false, ["deriveKey"])
+      .then(function (km) {
+        return crypto.subtle.deriveKey({ name: "PBKDF2", salt: salt, iterations: iterations, hash: "SHA-256" },
+          km, { name: "AES-GCM", length: 256 }, false, ["encrypt", "decrypt"]);
+      });
+  }
+  function encryptToken(token, password) {
+    var salt = crypto.getRandomValues(new Uint8Array(16)), iv = crypto.getRandomValues(new Uint8Array(12));
+    return deriveKey(password, salt, PBKDF2_ITER).then(function (key) {
+      return crypto.subtle.encrypt({ name: "AES-GCM", iv: iv }, key, new TextEncoder().encode(token));
+    }).then(function (ct) {
+      return { iterations: PBKDF2_ITER, salt: toB64(salt), iv: toB64(iv), data: toB64(ct) };
+    });
+  }
+  function decryptToken(k, password) {
+    return deriveKey(password, fromB64(k.salt), k.iterations).then(function (key) {
+      return crypto.subtle.decrypt({ name: "AES-GCM", iv: fromB64(k.iv) }, key, fromB64(k.data));
+    }).then(function (pt) { return new TextDecoder().decode(pt); });
+  }
+
+  /* ───── GitHub API ───── */
+
+  function gh(path, opts) {
+    opts = opts || {};
+    var headers = { "Accept": opts.accept || "application/vnd.github+json", "Authorization": "Bearer " + auth.token };
+    if (opts.body) headers["Content-Type"] = "application/json";
+    return fetch(API + "/repos/" + auth.owner + "/" + auth.repo + path, {
+      method: opts.method || "GET", headers: headers, cache: "no-store",
+      body: opts.body ? JSON.stringify(opts.body) : undefined
+    }).then(function (r) {
+      if (!r.ok) {
+        return r.text().then(function (t) {
+          var e = new Error("GitHub " + r.status); e.status = r.status; e.detail = t; throw e;
+        });
+      }
+      return opts.text ? r.text() : r.json();
+    });
+  }
+
+  // 여러 파일을 커밋 하나로 올림 → 사이트 재배포도 한 번만 일어남
+  function commit(files, message) {
+    var head;
+    return gh("/git/ref/heads/" + encodeURIComponent(auth.branch)).then(function (ref) {
+      head = ref.object.sha;
+      return gh("/git/commits/" + head);
+    }).then(function (c) {
+      var baseTree = c.tree.sha;
+      return Promise.all(files.map(function (f) {
+        return gh("/git/blobs", { method: "POST", body: { content: f.base64, encoding: "base64" } })
+          .then(function (b) { return { path: f.path, mode: "100644", type: "blob", sha: b.sha }; });
+      })).then(function (tree) {
+        return gh("/git/trees", { method: "POST", body: { base_tree: baseTree, tree: tree } });
+      });
+    }).then(function (t) {
+      return gh("/git/commits", { method: "POST", body: { message: message, tree: t.sha, parents: [head] } });
+    }).then(function (c) {
+      return gh("/git/refs/heads/" + encodeURIComponent(auth.branch), { method: "PATCH", body: { sha: c.sha } });
+    });
+  }
+
+  function explain(e) {
+    if (e.status === 401) return "토큰이 만료됐거나 폐기됐어요. 새 토큰을 발급해 다시 설정해 주세요.";
+    if (e.status === 403) return "토큰에 이 저장소를 수정할 권한이 없어요. Contents: Read and write 권한인지 확인해 주세요.";
+    if (e.status === 404) return "저장소를 찾지 못했어요. 아이디·저장소 이름과 토큰의 저장소 선택을 확인해 주세요.";
+    if (e.status === 409 || e.status === 422) return "저장소가 방금 다른 곳에서 바뀌었어요. 새로고침 후 다시 시도해 주세요.";
+    if (e.status) return "GitHub 오류 (" + e.status + "). 잠시 후 다시 시도해 주세요.";
+    return "네트워크 연결을 확인해 주세요.";
+  }
+
+  /* ───── 시작: 설정 여부 확인 ───── */
+
+  function guessRepo() {
+    var m = location.hostname.match(/^([^.]+)\.github\.io$/i);
+    if (!m) return {};
+    var first = location.pathname.split("/")[1];
+    return { owner: m[1], repo: first && first !== "admin" ? first : m[1] + ".github.io" };
+  }
+
+  function openSetup(isReset) {
+    var g = keyFile || guessRepo();
+    $("owner").value = g.owner || ""; $("repo").value = g.repo || "";
+    $("setup-title").textContent = isReset ? "토큰·비밀번호 다시 설정" : "처음 설정";
+    $("to-login").hidden = !keyFile;
+    msg("m-setup", "");
+    show("s-setup");
+  }
+
+  function init() {
+    if (!window.crypto || !crypto.subtle) {
+      $("s-loading").firstElementChild.textContent = "관리자 페이지는 https 주소(배포된 사이트)에서만 열 수 있어요.";
+      return;
+    }
+    fetch("key.json?t=" + Date.now(), { cache: "no-store" })
+      .then(function (r) { return r.ok ? r.json() : null; })
+      .catch(function () { return null; })
+      .then(function (k) {
+        keyFile = k && k.data ? k : null;
+        if (keyFile) { show("s-login"); $("pw").focus(); } else openSetup(false);
+      });
+  }
+
+  $("to-setup").addEventListener("click", function () { openSetup(true); });
+  $("to-login").addEventListener("click", function () { show("s-login"); });
+
+  /* ───── 로그인 ───── */
+
+  $("f-login").addEventListener("submit", function (ev) {
+    ev.preventDefault();
+    msg("m-login", "");
+    var btn = ev.target.querySelector("button[type=submit]"); btn.disabled = true;
+    decryptToken(keyFile, $("pw").value).then(function (token) {
+      auth = { owner: keyFile.owner, repo: keyFile.repo, branch: keyFile.branch, token: token };
+      return openEditor();
+    }, function () {
+      msg("m-login", "비밀번호가 맞지 않아요.", "bad");
+    }).catch(function (e) {
+      auth = null; msg("m-login", explain(e), "bad");
+    }).then(function () { btn.disabled = false; $("pw").value = ""; });
+  });
+
+  /* ───── 설정 ───── */
+
+  $("f-setup").addEventListener("submit", function (ev) {
+    ev.preventDefault();
+    var pw = $("npw").value;
+    if (pw.length < 12) return msg("m-setup", "비밀번호는 12자 이상으로 정해 주세요.", "bad");
+    if (pw !== $("npw2").value) return msg("m-setup", "비밀번호 확인이 일치하지 않아요.", "bad");
+    $("b-setup").disabled = true;
+    msg("m-setup", "토큰을 확인하는 중…");
+    auth = { owner: $("owner").value.trim(), repo: $("repo").value.trim(), token: $("token").value.trim() };
+    gh("").then(function (repo) {
+      auth.branch = repo.default_branch;
+      return encryptToken(auth.token, pw);
+    }).then(function (enc) {
+      enc.owner = auth.owner; enc.repo = auth.repo; enc.branch = auth.branch;
+      keyFile = enc;
+      msg("m-setup", "저장하는 중…");
+      return commit([{ path: KEY_PATH, base64: utf8B64(JSON.stringify(enc, null, 2) + "\n") }], "관리자 설정 저장");
+    }).then(function () {
+      ["token", "npw", "npw2"].forEach(function (id) { $(id).value = ""; });
+      return openEditor();
+    }).then(function () {
+      msg("m-save", "설정이 저장됐어요. 1~2분 뒤부터는 비밀번호만으로 로그인할 수 있습니다.", "ok");
+    }).catch(function (e) {
+      auth = null; msg("m-setup", explain(e), "bad");
+    }).then(function () { $("b-setup").disabled = false; });
+  });
+
+  /* ───── 편집 ───── */
+
+  function openEditor() {
+    return gh("/contents/" + CONFIG_PATH + "?ref=" + encodeURIComponent(auth.branch), { accept: "application/vnd.github.raw+json", text: true })
+      .then(function (text) {
+        saved = JSON.parse(text);
+        renderRows();
+        clearImage();
+        $("tpl").src = "../" + TEMPLATE_PATH + "?v=" + (saved.version || 0);
+        msg("m-save", ""); refreshState();
+        show("s-edit");
+      });
+  }
+
+  function renderRows() {
+    var box = $("rows"); box.innerHTML = "";
+    Object.keys(saved.counts).forEach(function (name) {
+      var row = document.createElement("label");
+      row.className = "row"; row.style.margin = "0";
+      var span = document.createElement("span"); span.textContent = name;
+      var input = document.createElement("input");
+      input.type = "number"; input.min = "0"; input.max = "999"; input.step = "1"; input.inputMode = "numeric";
+      input.value = saved.counts[name]; input.dataset.name = name;
+      input.addEventListener("input", refreshState);
+      row.appendChild(span); row.appendChild(input); box.appendChild(row);
+    });
+    var total = document.createElement("div");
+    total.className = "row total"; total.innerHTML = "<span>Total</span><b id='total'></b>";
+    box.appendChild(total);
+  }
+
+  function readCounts() {
+    var out = {}, valid = true;
+    Array.prototype.forEach.call($("rows").querySelectorAll("input"), function (i) {
+      var v = i.value.trim(), n = Number(v);
+      if (v === "" || !Number.isInteger(n) || n < 0 || n > 999) valid = false;
+      out[i.dataset.name] = n;
+      i.parentNode.classList.toggle("changed", n !== saved.counts[i.dataset.name]);
+    });
+    return valid ? out : null;
+  }
+
+  function refreshState() {
+    var counts = readCounts();
+    var changed = counts && Object.keys(counts).some(function (k) { return counts[k] !== saved.counts[k]; });
+    $("total").textContent = counts ? Object.keys(counts).reduce(function (s, k) { return s + counts[k]; }, 0) : "–";
+    $("b-save").disabled = !counts || (!changed && !newImage);
+    if (!counts) msg("m-warn", "회차는 0~999 사이의 숫자로 입력해 주세요.", "bad");
+    else if (changed && !newImage) msg("m-warn", "회차만 바꾸면 저장된 이미지에는 예전 숫자가 그대로 남아요. 숫자를 고친 정산판 이미지도 함께 올려 주세요.");
+    else if (!changed && newImage) msg("m-warn", "이미지만 교체합니다. 이미지 속 총 회차가 위 숫자와 같은지 확인해 주세요.");
+    else msg("m-warn", "");
+  }
+
+  /* ───── 이미지 선택 ───── */
+
+  function clearImage() {
+    if (newImage) URL.revokeObjectURL(newImage.url);
+    newImage = null; $("file").value = ""; $("file-reset").hidden = true; msg("m-file", "");
+    if (saved) $("tpl").src = "../" + TEMPLATE_PATH + "?v=" + (saved.version || 0);
+  }
+  $("file-reset").addEventListener("click", function () { clearImage(); refreshState(); });
+
+  function blobToB64(blob) {
+    return new Promise(function (ok, fail) {
+      var fr = new FileReader();
+      fr.onload = function () { ok(String(fr.result).split(",")[1]); };
+      fr.onerror = fail; fr.readAsDataURL(blob);
+    });
+  }
+
+  $("file").addEventListener("change", function () {
+    var file = $("file").files[0];
+    if (!file) return;
+    msg("m-file", "");
+    var url = URL.createObjectURL(file), img = new Image();
+    img.onerror = function () { URL.revokeObjectURL(url); clearImage(); msg("m-file", "이미지 파일을 읽지 못했어요. JPG 또는 PNG로 올려 주세요.", "bad"); refreshState(); };
+    img.onload = function () {
+      var w = img.naturalWidth, h = img.naturalHeight;
+      if (Math.abs(w / h - TPL_W / TPL_H) > 0.004) {
+        URL.revokeObjectURL(url); clearImage();
+        msg("m-file", "이미지 비율이 달라요 (" + w + "×" + h + "). " + TPL_W + "×" + TPL_H + " 크기로 올려 주세요.", "bad");
+        return refreshState();
+      }
+      var exact = file.type === "image/jpeg" && w === TPL_W && h === TPL_H;
+      var ready = exact ? Promise.resolve(file) : new Promise(function (ok) {
+        var c = document.createElement("canvas"); c.width = TPL_W; c.height = TPL_H;
+        c.getContext("2d").drawImage(img, 0, 0, TPL_W, TPL_H);
+        c.toBlob(ok, "image/jpeg", 0.93);     // PNG나 다른 크기는 2000×2420 JPG로 변환
+      });
+      ready.then(blobToB64).then(function (b64) {
+        if (newImage) URL.revokeObjectURL(newImage.url);
+        newImage = { base64: b64, url: url };
+        $("tpl").src = url; $("file-reset").hidden = false;
+        refreshState();
+      });
+    };
+    img.src = url;
+  });
+
+  /* ───── 저장 ───── */
+
+  $("b-save").addEventListener("click", function () {
+    var counts = readCounts();
+    if (!counts) return;
+    var next = { version: Date.now(), counts: counts };
+    var files = [{ path: CONFIG_PATH, base64: utf8B64(JSON.stringify(next, null, 2) + "\n") }];
+    if (newImage) files.push({ path: TEMPLATE_PATH, base64: newImage.base64 });
+    $("b-save").disabled = true;
+    msg("m-save", "저장하는 중…");
+    commit(files, "관리자 수정: " + (newImage ? "회차·정산판 이미지" : "회차")).then(function () {
+      saved = next;
+      if (newImage) URL.revokeObjectURL(newImage.url);
+      newImage = null; $("file").value = ""; $("file-reset").hidden = true;
+      refreshState();
+      msg("m-save", "저장했어요. 사이트에 반영되는 중… (보통 1~2분)");
+      waitForDeploy(next.version, 0);
+    }).catch(function (e) {
+      msg("m-save", explain(e), "bad"); refreshState();
+    });
+  });
+
+  // 실제 사이트의 config.json 이 새 버전으로 바뀔 때까지 확인
+  function waitForDeploy(version, tries) {
+    if (!saved || saved.version !== version) return;
+    fetch("../" + CONFIG_PATH + "?t=" + Date.now(), { cache: "no-store" })
+      .then(function (r) { return r.ok ? r.json() : null; }).catch(function () { return null; })
+      .then(function (live) {
+        if (live && live.version === version) return msg("m-save", "사이트에 반영됐어요.", "ok");
+        if (tries >= 40) return msg("m-save", "저장은 끝났는데 반영이 평소보다 늦어지고 있어요. 몇 분 뒤 사이트를 새로고침해 확인해 주세요.");
+        setTimeout(function () { waitForDeploy(version, tries + 1); }, 8000);
+      });
+  }
+
+  init();
+})();
+</script>
+</body>
+</html>
