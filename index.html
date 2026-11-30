@@ -4,9 +4,9 @@
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1">
 <title>2026 강찬 필모정산</title>
-<meta name="description" content="2026 강찬 필모정산판 만들기">
+<meta name="description" content="나만의 2026 찬이 필모 정산판을 만들어 보세요.">
 <meta property="og:title" content="2026 강찬 필모정산">
-<meta property="og:description" content="나만의 2026 필모정산판을 만들어 보세요">
+<meta property="og:description" content="나만의 2026 찬이 필모 정산판을 만들어 보세요.">
 <meta name="theme-color" content="#ffffe8">
 <link rel="icon" type="image/png" href="assets/favicon.png" id="favicon">
 <link rel="apple-touch-icon" href="assets/favicon.png" id="touch-icon">
@@ -57,11 +57,11 @@ button { font: inherit; color: inherit; background: none; border: 0; cursor: poi
 }
 
 /* ───────── 타이틀 ───────── */
-.hero { padding-top: 1.52rem; }
+.hero { padding-top: .2rem; }   /* 시안은 1.52rem. 폰 첫 화면에 타이틀~Total 이 들어오도록 줄임 */
 .hero img { width: 8.82rem; height: 4.29rem; margin-left: 1.8rem; }
 
 /* ───────── 필모카운트 ───────── */
-.count { padding-top: .62rem; }
+.count { padding-top: .5rem; }
 .grid {
   list-style: none; position: relative;
   width: 11rem; margin: 0 auto;
@@ -500,8 +500,15 @@ footer {
   function draw() {
     ctx.drawImage(template, 0, 0, OUT.w, OUT.h);
     var num = styled(OUT.num, style.outNum), total = styled(OUT.total, style.outTotal);
-    WORKS.forEach(function (w, i) { drawNumber(String(state.counts[i]), w.x, w.y, num, "center"); });
-    drawNumber(String(sum()), OUT.total.right, OUT.total.y, total, "right");
+    // 입력칸에 보이는 그대로 찍음: 비워 둔 작품은 공란, 0 을 직접 넣은 작품은 0.
+    // Total 은 하나라도 입력했을 때만 찍음.
+    var touched = false;
+    WORKS.forEach(function (w, i) {
+      if (inputs[i].value === "") return;
+      touched = true;
+      drawNumber(String(state.counts[i]), w.x, w.y, num, "center");
+    });
+    if (touched) drawNumber(String(sum()), OUT.total.right, OUT.total.y, total, "right");
     var c = OUT.check, img = checkImgs[state.style];
     state.etc.forEach(function (on, i) {
       if (on) ctx.drawImage(img, c.x, Math.round(c.y + c.step * i), c.w, c.h);
