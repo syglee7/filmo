@@ -146,20 +146,24 @@ button { font: inherit; color: inherit; background: none; border: 0; cursor: poi
   position: absolute; left: .5rem; top: 50%; width: 3.2em; height: 1.556em; margin-top: -.778em;
 }
 .topbar .logo img { width: 100%; height: 100%; }
-.topbar .total { position: absolute; right: .5rem; top: 0; height: 100%; font-family: "Tadak", sans-serif; }
+.topbar .total {
+  position: absolute; right: .5rem; bottom: .15em;
+  display: flex; align-items: baseline; white-space: nowrap; font-family: "Tadak", sans-serif;
+}
+.topbar .n {
+  font-size: calc(.97em * var(--s-total, 1)); line-height: 1;
+  -webkit-text-stroke: calc(var(--w-total, 1.2) * .0103em) var(--ink);
+}
+.topbar .sum { margin-right: .08em; }
+/* "Total" 글자는 슬래시 바로 위, 슬래시와 가운데를 맞춤 */
+.topbar .mid { position: relative; }
 .topbar .label {
-  position: absolute; right: .92em; top: .3em;
-  font-size: .6em; line-height: 1; letter-spacing: .02em;
+  position: absolute; left: 50%; bottom: 100%; transform: translateX(-50%); margin-bottom: -.15em;
+  font-size: .52em; line-height: 1; letter-spacing: .02em;
   -webkit-text-stroke: .023em var(--ink);
   background: linear-gradient(var(--hl), var(--hl)) left bottom / 100% .27em no-repeat;
   padding: 0 .04em .05em;
 }
-.topbar .num {
-  position: absolute; right: 0; bottom: .2em;
-  font-size: calc(.97em * var(--s-total, 1)); line-height: 1; white-space: nowrap;
-  -webkit-text-stroke: calc(var(--w-total, 1.2) * .0103em) var(--ink);
-}
-.topbar .num .sum { margin-right: .08em; }
 @media (prefers-reduced-motion: reduce) { .topbar, .topbar.on { transition: none; } }
 
 
@@ -236,9 +240,10 @@ footer {
 <div class="topbar" id="topbar">
   <div class="in">
     <button class="logo" id="totop" type="button" aria-label="맨 위로"><img src="assets/tit.png" width="882" height="429" alt=""></button>
-    <div class="total">
-      <span class="label" aria-hidden="true">Total</span>
-      <span class="num" aria-label="Total"><span class="sum" id="sum" aria-live="polite"></span>/<span id="max"></span></span>
+    <div class="total" aria-label="Total">
+      <span class="n sum" id="sum" aria-live="polite"></span>
+      <span class="mid"><span class="label" aria-hidden="true">Total</span><span class="n">/</span></span>
+      <span class="n" id="max"></span>
     </div>
   </div>
 </div>
