@@ -149,7 +149,7 @@ code { background: var(--cream); padding: 1px 5px; font-size: 13px; }
     <section class="o1">
       <h2>작품별 총 회차</h2>
       <div class="rows" id="rows"></div>
-      <p class="hint">Total은 자동으로 계산됩니다.</p>
+      <p class="hint">Total은 자동으로 계산됩니다. 작품 총 회차 합계에 ETC 항목 9개(각 1회)를 더한 값이에요.</p>
     </section>
 
     <section class="o2">
@@ -212,6 +212,7 @@ code { background: var(--cream); padding: 1px 5px; font-size: 13px; }
   var API = "https://api.github.com";
   var KEY_PATH = "admin/key.json", CONFIG_PATH = "config.json", TEMPLATE_PATH = "assets/template.jpg", FAVICON_PATH = "assets/favicon.png";
   var FAVICON_SIZE = 180;
+  var ETC_COUNT = 9;        // 사이트(index.html)의 ETC 항목 수와 같아야 함. Total 에 항목당 1회로 포함
   var TPL_W = 2000, TPL_H = 2420, PBKDF2_ITER = 600000;
 
   var $ = function (id) { return document.getElementById(id); };
@@ -542,7 +543,7 @@ code { background: var(--cream); padding: 1px 5px; font-size: 13px; }
       row.appendChild(span); row.appendChild(input); box.appendChild(row);
     });
     var total = document.createElement("div");
-    total.className = "row total"; total.innerHTML = "<span>Total</span><b id='total'></b>";
+    total.className = "row total"; total.innerHTML = "<span>Total <small style='font-weight:400;color:#8a7f70'>(ETC 포함)</small></span><b id='total'></b>";
     box.appendChild(total);
   }
 
@@ -560,7 +561,7 @@ code { background: var(--cream); padding: 1px 5px; font-size: 13px; }
   function refreshState() {
     var counts = readCounts();
     var changed = counts && Object.keys(counts).some(function (k) { return counts[k] !== saved.counts[k]; });
-    $("total").textContent = counts ? Object.keys(counts).reduce(function (s, k) { return s + counts[k]; }, 0) : "–";
+    $("total").textContent = counts ? Object.keys(counts).reduce(function (s, k) { return s + counts[k]; }, 0) + ETC_COUNT : "–";
     $("b-save").disabled = !counts || (!changed && !newImage && !newFavicon && !styleChanged());
     if (!counts) msg("m-warn", "회차는 0~999 사이의 숫자로 입력해 주세요.", "bad");
     else if (changed && !newImage) msg("m-warn", "회차만 바꾸면 저장된 이미지에는 예전 숫자가 그대로 남아요. 숫자를 고친 정산판 이미지도 함께 올려 주세요.");
