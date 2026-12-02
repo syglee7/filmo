@@ -122,7 +122,7 @@ button { font: inherit; color: inherit; background: none; border: 0; cursor: poi
 
 /* 초기화 버튼 (예전 Total 자리) */
 .reset button {
-  position: absolute; left: .9rem; top: 1.36rem; width: 3.56rem; height: 1.18rem;
+  position: absolute; left: .86rem; top: 1.34rem; width: 3.63rem; height: 1.23rem;
   touch-action: manipulation;
 }
 .reset button img { width: 100%; height: 100%; }
@@ -468,7 +468,7 @@ footer {
 
   // 예전 Total 자리에는 초기화 버튼
   var resetLi = el("li", { "class": "cell reset" },
-    '<button type="button" id="reset"><img src="assets/reset.png" width="356" height="118" alt="초기화하기"></button>');
+    '<button type="button" id="reset"><img src="assets/reset.png?v=2" width="363" height="123" alt="초기화하기"></button>');
   $("grid").appendChild(resetLi);
 
   var etcButtons = [];
