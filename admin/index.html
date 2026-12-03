@@ -32,7 +32,7 @@ main.wide { max-width: 940px; }
 }
 .st { border: 0; padding: 12px 0; border-bottom: 1px dashed var(--line); }
 .st legend { float: left; width: 100%; font-weight: 600; margin-bottom: 4px; }
-.st label { display: grid; grid-template-columns: 66px 1fr 52px; align-items: center; gap: 10px; margin: 4px 0; font-weight: 400; clear: both; }
+.st label { display: grid; grid-template-columns: 72px 1fr 52px; align-items: center; gap: 10px; margin: 4px 0; font-weight: 400; clear: both; }
 .st output { text-align: right; font-variant-numeric: tabular-nums; font-size: 14px; }
 .st.changed output { font-weight: 700; }
 input[type=range] { width: 100%; height: 30px; accent-color: var(--ink); }
@@ -237,7 +237,7 @@ code { background: var(--cream); padding: 1px 5px; font-size: 13px; }
     { key: "etc",      label: "ETC 항목",     size: 100, weight: 0,   wmax: 5,  show: "etc" },
     { head: "저장되는 이미지", color: true },
     { key: "outNum",   label: "작품별 횟수",  size: 100, weight: 2.4, wmax: 10, show: "out", kern1: 0,   kmin: -20, kmax: 6,  kstep: 0.5 },
-    { key: "outTotal", label: "Total 숫자",   size: 100, weight: 4.7, wmax: 18, show: "out", spacing: { track: 0, one: -9, two: -3 } }
+    { key: "outTotal", label: "Total 숫자",   size: 100, weight: 4.7, wmax: 18, show: "out", spacing: { track: 0, one: -9, two: -3, four: 8 } }
   ];
   var OUT_COLOR = "#222222";     // 저장 이미지 숫자 색 기본값 (index.html 의 OUT.color 와 같아야 함)
   var HEX = /^#[0-9a-f]{6}$/i;
@@ -278,7 +278,7 @@ code { background: var(--cream); padding: 1px 5px; font-size: 13px; }
     var label = document.createElement("label");
     var input = document.createElement("input"), out = document.createElement("output");
     input.type = "range"; input.min = min; input.max = max; input.step = step;
-    var names = { size: "크기", weight: "굵기", kern1: "1 간격", track: "숫자 간격", one: "1 간격", two: "2 간격" };
+    var names = { size: "크기", weight: "굵기", kern1: "1 간격", track: "숫자 간격", one: "1 간격", two: "2 간격", four: "4 뒤 간격" };
     input.setAttribute("aria-label", g.label + " " + names[field]);
     input.addEventListener("input", function () {
       style[g.key][field] = Number(input.value);
@@ -339,9 +339,11 @@ code { background: var(--cream); padding: 1px 5px; font-size: 13px; }
         fs.appendChild(slider(g, "track", -10, 20, 0.5, fmt));
         fs.appendChild(slider(g, "one", -25, 10, 0.5, fmt));
         fs.appendChild(slider(g, "two", -15, 10, 0.5, fmt));
+        fs.appendChild(slider(g, "four", -10, 20, 0.5, fmt));
         var gh = document.createElement("p"); gh.className = "hint";
         gh.textContent = "폰트 기본 간격에서 출발해요. 숫자 간격은 모든 숫자 사이에 더하는 값(0 = 기본 간격), " +
                          "1 간격·2 간격은 그 숫자의 양옆만 줄이거나 늘리는 값이에요(작을수록(−) 더 붙음). " +
+                         "4 뒤 간격은 4 다음에 숫자가 올 때만 그 사이를 더 띄우는 값이에요. " +
                          "고정 헤더의 Total 숫자도 같은 비율로 따라갑니다.";
         fs.appendChild(gh);
       }

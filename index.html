@@ -160,6 +160,8 @@ button { font: inherit; color: inherit; background: none; border: 0; cursor: poi
 .topbar .sum, .topbar #max { letter-spacing: calc(var(--tr-out, 0) * 1em); }
 .topbar .d1 { margin: 0 calc(var(--one-out, -0.058) * 1em); }
 .topbar .d2 { margin: 0 calc(var(--two-out, -0.019) * 1em); }
+.topbar .d4 { margin-right: calc(var(--four-out, 0.052) * 1em); }   /* 뒤에 숫자가 오는 4 만 */
+.topbar .d4.x2 { margin-right: calc(var(--four-out, 0.052) * 2em); } /* 44 의 앞 4 */
 /* "Total" 글자는 슬래시 바로 위, 슬래시와 가운데를 맞춤 */
 .topbar .mid { position: relative; }
 .topbar .label {
@@ -341,8 +343,9 @@ footer {
     num:   { size: 62.6, stroke: 2.4, track: 2.5, kern1: 0 },                                        // 작품별 횟수
     // Total 왼쪽 숫자: 폰트 기본 간격(헤더와 같음)에 track 만큼 더하고, 1·2 는 양옆을 one·two 만큼 줄임(px, 한쪽당).
     // 마지막 숫자 잉크의 오른쪽 끝은 inkRight 에 맞춤 = 정산판 "/200" 에서 슬래시와 2 사이 빈틈(19px)과 같게.
-    // minGap: 4 처럼 옆으로 튀어나온 숫자끼리 붙지 않게 하는 최소 빈틈.
-    total: { size: 155, stroke: 4.7, track: 0, one: -9, two: -3, minGap: 4, inkRight: 1587, y: 2265.75 },
+    // four: 4 뒤에 숫자가 올 때 더 띄우는 값 (4 는 가로획이 오른쪽으로 튀어나와 뒤 숫자와 붙어 보임).
+    // minGap: 옆으로 튀어나온 숫자끼리 붙지 않게 하는 최소 빈틈.
+    total: { size: 155, stroke: 4.7, track: 0, one: -9, two: -3, four: 8, minGap: 4, inkRight: 1587, y: 2265.75 },
     check: { x: 143, y: 1720, w: 45, h: 32, step: 60.9 }              // 첫 체크 위치와 줄 간격
   };
 
@@ -355,7 +358,7 @@ footer {
     total:    { size: 100, weight: 1.2 },
     etc:      { size: 100, weight: 0 },
     outNum:   { size: 100, weight: OUT.num.stroke, kern1: OUT.num.kern1 },
-    outTotal: { size: 100, weight: OUT.total.stroke, track: OUT.total.track, one: OUT.total.one, two: OUT.total.two }
+    outTotal: { size: 100, weight: OUT.total.stroke, track: OUT.total.track, one: OUT.total.one, two: OUT.total.two, four: OUT.total.four }
   };
   var style = {}, onStyleChange = null;
 
@@ -375,7 +378,7 @@ footer {
         style[k].kern1 = isFinite(kern) && c.kern1 != null ? Math.min(20, Math.max(-60, kern)) : d.kern1;
       }
       // Total 간격(px, 기본 크기 기준). 예전 방식의 gap·gap1·kern1 은 뜻이 달라 쓰지 않고 이름을 새로 씀
-      ["track", "one", "two"].forEach(function (f) {
+      ["track", "one", "two", "four"].forEach(function (f) {
         if (d[f] == null) return;
         var v = Number(c[f]);
         style[k][f] = isFinite(v) && c[f] != null ? Math.min(30, Math.max(-30, v)) : d[f];
@@ -390,6 +393,7 @@ footer {
     root.setProperty("--tr-out", t.track / OUT.total.size);
     root.setProperty("--one-out", t.one / OUT.total.size);
     root.setProperty("--two-out", t.two / OUT.total.size);
+    root.setProperty("--four-out", t.four / OUT.total.size);
     var color = custom && custom.outColor;
     style.outColor = /^#[0-9a-f]{6}$/i.test(color || "") ? color : OUT.color;
     if (onStyleChange) onStyleChange();
@@ -399,7 +403,7 @@ footer {
     for (var key in base) o[key] = base[key];
     o.size = base.size * k; o.track = base.track * k; o.stroke = st.weight;
     o.kern1 = (st.kern1 || 0) * k;
-    ["track", "one", "two"].forEach(function (f) { if (st[f] != null) o[f] = st[f] * k; });
+    ["track", "one", "two", "four"].forEach(function (f) { if (st[f] != null) o[f] = st[f] * k; });
     if (base.minGap != null) o.minGap = base.minGap * k;
     return o;
   }
@@ -485,9 +489,15 @@ footer {
   // Total = 작품 횟수 + 체크한 ETC 개수. 분모는 작품 총 회차 합계 + ETC 항목 수.
   var totalMax = WORKS.reduce(function (s, w) { return s + w.max; }, 0) + ETC.length;
   sumEl = $("sum");
-  // 헤더 숫자: 1·2 만 따로 감싸서 양옆 간격을 조금 줄임 (.topbar .d1, .d2)
+  // 헤더 숫자: 1·2 는 양옆을 조금 줄이고(.d1, .d2), 뒤에 숫자가 오는 4 는 뒤를 조금 띄움(.d4)
   function setDigits(el, text) {
-    el.innerHTML = String(text).replace(/[12]/g, function (d) { return '<span class="d' + d + '">' + d + "</span>"; });
+    el.innerHTML = String(text)
+      .replace(/4(?=4)/g, "\u0005")                        // 뒤에 4 가 오는 4 표시
+      .replace(/4(?=\d)/g, "\u0004")                       // 뒤에 숫자가 오는 4 표시
+      .replace(/[12\u0004\u0005]/g, function (d) {
+        if (d === "\u0005") return '<span class="d4 x2">4</span>';
+        return d === "\u0004" ? '<span class="d4">4</span>' : '<span class="d' + d + '">' + d + "</span>";
+      });
   }
   setDigits($("max"), totalMax);
 
@@ -637,7 +647,8 @@ footer {
     var b = chars.map(function (c) { return inkBox(c, o); });
     var xs = [0], last = chars.length - 1;
     for (var i = 1; i <= last; i++) {
-      var step = adv[i - 1] + (o.track || 0) + side(chars[i - 1]) + side(chars[i]);
+      var step = adv[i - 1] + (o.track || 0) + side(chars[i - 1]) + side(chars[i]) +
+                 (chars[i - 1] === "4" ? (o.four || 0) * (chars[i] === "4" ? 2 : 1) : 0);   // 4 뒤는 더 띄움 (44 는 가로획끼리 마주 봐서 두 배)
       var inkGap = step + b[i].left - b[i - 1].right;
       if (inkGap < (o.minGap || 0)) step += (o.minGap || 0) - inkGap;
       xs.push(xs[i - 1] + step);
