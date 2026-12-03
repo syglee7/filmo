@@ -155,6 +155,11 @@ button { font: inherit; color: inherit; background: none; border: 0; cursor: poi
   -webkit-text-stroke: calc(var(--w-total, 1.2) * .0103em) var(--ink);
 }
 .topbar .sum { margin-right: .08em; }
+/* 헤더 숫자도 저장 이미지 Total 과 같은 간격 규칙: 기본 간격 + 숫자 간격, 1·2 는 양옆을 조금 당김
+   (값은 관리자 "저장되는 이미지 > Total 숫자" 설정을 em 으로 바꿔 씀) */
+.topbar .sum, .topbar #max { letter-spacing: calc(var(--tr-out, 0) * 1em); }
+.topbar .d1 { margin: 0 calc(var(--one-out, -0.058) * 1em); }
+.topbar .d2 { margin: 0 calc(var(--two-out, -0.019) * 1em); }
 /* "Total" 글자는 슬래시 바로 위, 슬래시와 가운데를 맞춤 */
 .topbar .mid { position: relative; }
 .topbar .label {
@@ -334,9 +339,10 @@ footer {
     // 아래 크기·굵기·자간은 정산판 이미지에 그려진 숫자(29, 41 … / 190)를 픽셀 단위로 맞춰 찾은 값입니다.
     // 이 값(=관리자 페이지 기본값)에서 내 숫자가 원본 숫자와 같은 크기·굵기·높이로 찍힙니다.
     num:   { size: 62.6, stroke: 2.4, track: 2.5, kern1: 0 },                                        // 작품별 횟수
-    // Total 왼쪽 숫자: 글자 모양(잉크) 기준으로 배치. gap = 숫자 사이 빈틈(px), gap1 = 1 옆 빈틈에 더하는 값(관리자 "1 간격"),
-    // inkRight = 마지막 숫자 잉크의 오른쪽 끝 x (정산판의 "/ 200" 에서 슬래시와 2 사이 빈틈 28px 과 같게 맞춤)
-    total: { size: 155, stroke: 4.7, gap: 7, gap1: 0, inkRight: 1578, y: 2265.75, track: 0 },
+    // Total 왼쪽 숫자: 폰트 기본 간격(헤더와 같음)에 track 만큼 더하고, 1·2 는 양옆을 one·two 만큼 줄임(px, 한쪽당).
+    // 마지막 숫자 잉크의 오른쪽 끝은 inkRight 에 맞춤 = 정산판 "/200" 에서 슬래시와 2 사이 빈틈(19px)과 같게.
+    // minGap: 4 처럼 옆으로 튀어나온 숫자끼리 붙지 않게 하는 최소 빈틈.
+    total: { size: 155, stroke: 4.7, track: 0, one: -9, two: -3, minGap: 4, inkRight: 1587, y: 2265.75 },
     check: { x: 143, y: 1720, w: 45, h: 32, step: 60.9 }              // 첫 체크 위치와 줄 간격
   };
 
@@ -349,7 +355,7 @@ footer {
     total:    { size: 100, weight: 1.2 },
     etc:      { size: 100, weight: 0 },
     outNum:   { size: 100, weight: OUT.num.stroke, kern1: OUT.num.kern1 },
-    outTotal: { size: 100, weight: OUT.total.stroke, gap: OUT.total.gap, gap1: OUT.total.gap1 }
+    outTotal: { size: 100, weight: OUT.total.stroke, track: OUT.total.track, one: OUT.total.one, two: OUT.total.two }
   };
   var style = {}, onStyleChange = null;
 
@@ -368,19 +374,22 @@ footer {
         var kern = Number(c.kern1);
         style[k].kern1 = isFinite(kern) && c.kern1 != null ? Math.min(20, Math.max(-60, kern)) : d.kern1;
       }
-      if (d.gap != null) {        // 숫자 사이 빈틈 (글자 모양 기준)
-        var gap = Number(c.gap);
-        style[k].gap = isFinite(gap) && c.gap != null ? Math.min(40, Math.max(-10, gap)) : d.gap;
-      }
-      if (d.gap1 != null) {       // 1 옆 빈틈 보정 (예전 방식의 kern1 과 값의 뜻이 달라서 이름을 따로 씀)
-        var g1 = Number(c.gap1);
-        style[k].gap1 = isFinite(g1) && c.gap1 != null ? Math.min(20, Math.max(-10, g1)) : d.gap1;
-      }
+      // Total 간격(px, 기본 크기 기준). 예전 방식의 gap·gap1·kern1 은 뜻이 달라 쓰지 않고 이름을 새로 씀
+      ["track", "one", "two"].forEach(function (f) {
+        if (d[f] == null) return;
+        var v = Number(c[f]);
+        style[k][f] = isFinite(v) && c[f] != null ? Math.min(30, Math.max(-30, v)) : d[f];
+      });
       if (k.indexOf("out") !== 0) {
         root.setProperty("--s-" + k, style[k].size / 100);
         root.setProperty("--w-" + k, style[k].weight);
       }
     });
+    // 헤더 Total 도 같은 간격 규칙 (px → em, 기본 글자 크기 155px 기준)
+    var t = style.outTotal;
+    root.setProperty("--tr-out", t.track / OUT.total.size);
+    root.setProperty("--one-out", t.one / OUT.total.size);
+    root.setProperty("--two-out", t.two / OUT.total.size);
     var color = custom && custom.outColor;
     style.outColor = /^#[0-9a-f]{6}$/i.test(color || "") ? color : OUT.color;
     if (onStyleChange) onStyleChange();
@@ -390,8 +399,8 @@ footer {
     for (var key in base) o[key] = base[key];
     o.size = base.size * k; o.track = base.track * k; o.stroke = st.weight;
     o.kern1 = (st.kern1 || 0) * k;
-    if (st.gap != null) o.gap = st.gap * k;
-    if (st.gap1 != null) o.gap1 = st.gap1 * k;
+    ["track", "one", "two"].forEach(function (f) { if (st[f] != null) o[f] = st[f] * k; });
+    if (base.minGap != null) o.minGap = base.minGap * k;
     return o;
   }
 
@@ -476,7 +485,11 @@ footer {
   // Total = 작품 횟수 + 체크한 ETC 개수. 분모는 작품 총 회차 합계 + ETC 항목 수.
   var totalMax = WORKS.reduce(function (s, w) { return s + w.max; }, 0) + ETC.length;
   sumEl = $("sum");
-  $("max").textContent = totalMax;
+  // 헤더 숫자: 1·2 만 따로 감싸서 양옆 간격을 조금 줄임 (.topbar .d1, .d2)
+  function setDigits(el, text) {
+    el.innerHTML = String(text).replace(/[12]/g, function (d) { return '<span class="d' + d + '">' + d + "</span>"; });
+  }
+  setDigits($("max"), totalMax);
 
   // 예전 Total 자리에는 초기화 버튼
   var resetLi = el("li", { "class": "cell reset" },
@@ -531,7 +544,7 @@ footer {
   function touched() {
     return inputs.some(function (inp) { return inp.value !== ""; }) || state.etc.some(Boolean);
   }
-  function updateTotal() { sumEl.textContent = touched() ? String(sum()) : ""; }
+  function updateTotal() { setDigits(sumEl, touched() ? sum() : ""); }
 
   /* ══════════ 초기화 ══════════ */
 
@@ -580,7 +593,7 @@ footer {
     ctx.lineWidth = Math.max(o.stroke, 0.01);
     ctx.fillStyle = ctx.strokeStyle = style.outColor;
     var chars = text.split("");
-    if (o.gap != null) return drawOptical(chars, y, o);
+    if (o.inkRight != null) return drawNatural(chars, y, o);
     var widths = chars.map(function (c) { return ctx.measureText(c).width; });
     // 글자 사이 간격: 기본 자간 + (앞뒤 글자가 1이면 1개당 kern1 만큼 보정)
     var gaps = chars.slice(1).map(function (c, i) {
@@ -595,9 +608,7 @@ footer {
     });
   }
 
-  // 글자 모양(잉크) 기준 배치: 이 폰트는 숫자마다 폭이 같게 잡혀 있어서 1·7 처럼 가는 숫자 옆이
-  // 벌어져 보임. 숫자를 따로 그려 실제로 칠해지는 좌우 끝(px)을 재고, 어떤 숫자든 빈틈이
-  // o.gap 으로 같게 놓은 뒤 마지막 숫자의 오른쪽 끝을 o.inkRight 에 맞춤.
+  // 숫자를 따로 그려 실제로 칠해지는 좌우 끝(px)을 잼 (원점 기준, right 는 끝 바로 다음 칸)
   var inkCache = {};
   function inkBox(c, o) {
     var key = c + "|" + ctx.font + "|" + ctx.lineWidth + "|" + (o.stroke > 0);
@@ -618,20 +629,23 @@ footer {
     }
     return (inkCache[key] = R < 0 ? { left: 0, right: 0 } : { left: L - pad, right: R + 1 - pad });
   }
-  function drawOptical(chars, y, o) {
+  // Total: 폰트 기본 간격(글자 폭) + track, 1·2 는 양옆을 one·two 만큼 줄임.
+  // 다만 4 처럼 옆으로 튀어나온 숫자끼리는 최소 minGap 은 띄우고, 마지막 숫자 잉크의 오른쪽 끝을 inkRight 에 맞춤.
+  function drawNatural(chars, y, o) {
+    var side = function (c) { return c === "1" ? (o.one || 0) : c === "2" ? (o.two || 0) : 0; };
+    var adv = chars.map(function (c) { return ctx.measureText(c).width; });
     var b = chars.map(function (c) { return inkBox(c, o); });
-    var xs = new Array(chars.length), last = chars.length - 1;
-    xs[last] = o.inkRight + 1 - b[last].right;                    // 마지막 숫자의 오른쪽 끝 = inkRight 칸
-    for (var i = last - 1; i >= 0; i--) {
-      // 사이 빈틈 = gap 칸. 한쪽이라도 1 이면 gap1 만큼 더하거나 뺌(관리자 "1 간격").
-      // 1 끼리 붙으면 곧은 기둥이 나란히 서서 더 좁아 보이므로 조금 더 띄움
-      var one = chars[i] === "1" || chars[i + 1] === "1";
-      var extra = (one ? (o.gap1 || 0) : 0) + (chars[i] === "1" && chars[i + 1] === "1" ? o.gap * 0.6 : 0);
-      xs[i] = xs[i + 1] + b[i + 1].left - o.gap - extra - b[i].right;
+    var xs = [0], last = chars.length - 1;
+    for (var i = 1; i <= last; i++) {
+      var step = adv[i - 1] + (o.track || 0) + side(chars[i - 1]) + side(chars[i]);
+      var inkGap = step + b[i].left - b[i - 1].right;
+      if (inkGap < (o.minGap || 0)) step += (o.minGap || 0) - inkGap;
+      xs.push(xs[i - 1] + step);
     }
+    var shift = o.inkRight + 1 - (xs[last] + b[last].right);
     chars.forEach(function (c, i) {
-      if (o.stroke > 0) ctx.strokeText(c, xs[i], y);
-      ctx.fillText(c, xs[i], y);
+      if (o.stroke > 0) ctx.strokeText(c, xs[i] + shift, y);
+      ctx.fillText(c, xs[i] + shift, y);
     });
   }
 
@@ -742,7 +756,7 @@ footer {
     : Promise.resolve();
 
   Promise.all([
-    loadImage(template, "assets/template.jpg" + version),
+    loadImage(template, "assets/template.jpg" + (version ? version + "&r=2" : "?r=2")),
     Promise.all(CHECK_STYLES.map(function (s, i) {
       checkImgs[i] = new Image();
       return loadImage(checkImgs[i], "assets/" + s.img);

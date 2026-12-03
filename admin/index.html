@@ -237,7 +237,7 @@ code { background: var(--cream); padding: 1px 5px; font-size: 13px; }
     { key: "etc",      label: "ETC 항목",     size: 100, weight: 0,   wmax: 5,  show: "etc" },
     { head: "저장되는 이미지", color: true },
     { key: "outNum",   label: "작품별 횟수",  size: 100, weight: 2.4, wmax: 10, show: "out", kern1: 0,   kmin: -20, kmax: 6,  kstep: 0.5 },
-    { key: "outTotal", label: "Total 숫자",   size: 100, weight: 4.7, wmax: 18, show: "out", gap: 7, gap1: 0 }
+    { key: "outTotal", label: "Total 숫자",   size: 100, weight: 4.7, wmax: 18, show: "out", spacing: { track: 0, one: -9, two: -3 } }
   ];
   var OUT_COLOR = "#222222";     // 저장 이미지 숫자 색 기본값 (index.html 의 OUT.color 와 같아야 함)
   var HEX = /^#[0-9a-f]{6}$/i;
@@ -255,8 +255,10 @@ code { background: var(--cream); padding: 1px 5px; font-size: 13px; }
         weight: typeof c.weight === "number" ? c.weight : g.weight
       };
       if (g.kern1 != null) out[g.key].kern1 = typeof c.kern1 === "number" ? c.kern1 : g.kern1;
-      if (g.gap != null) out[g.key].gap = typeof c.gap === "number" ? c.gap : g.gap;
-      if (g.gap1 != null) out[g.key].gap1 = typeof c.gap1 === "number" ? c.gap1 : g.gap1;
+      // Total 간격 (track/one/two). 예전 방식의 gap·gap1·kern1 은 뜻이 달라 버림
+      if (g.spacing) Object.keys(g.spacing).forEach(function (f) {
+        out[g.key][f] = typeof c[f] === "number" ? c[f] : g.spacing[f];
+      });
     });
     var color = custom && custom.outColor;
     out.outColor = HEX.test(color || "") ? color.toLowerCase() : OUT_COLOR;
@@ -276,7 +278,7 @@ code { background: var(--cream); padding: 1px 5px; font-size: 13px; }
     var label = document.createElement("label");
     var input = document.createElement("input"), out = document.createElement("output");
     input.type = "range"; input.min = min; input.max = max; input.step = step;
-    var names = { size: "크기", weight: "굵기", kern1: "1 간격", gap: "숫자 간격", gap1: "1 간격" };
+    var names = { size: "크기", weight: "굵기", kern1: "1 간격", track: "숫자 간격", one: "1 간격", two: "2 간격" };
     input.setAttribute("aria-label", g.label + " " + names[field]);
     input.addEventListener("input", function () {
       style[g.key][field] = Number(input.value);
@@ -332,12 +334,15 @@ code { background: var(--cream); padding: 1px 5px; font-size: 13px; }
         hint.textContent = "1 간격: 숫자 1과 옆 숫자 사이를 좁히는 값이에요. 작을수록(−) 더 붙습니다.";
         fs.appendChild(hint);
       }
-      if (g.gap != null) fs.appendChild(slider(g, "gap", 0, 30, 0.5, function (v) { return String(v); }));
-      if (g.gap1 != null) fs.appendChild(slider(g, "gap1", -7, 15, 0.5, function (v) { return String(v); }));
-      if (g.gap != null || g.gap1 != null) {
+      if (g.spacing) {
+        var fmt = function (v) { return String(v); };
+        fs.appendChild(slider(g, "track", -10, 20, 0.5, fmt));
+        fs.appendChild(slider(g, "one", -25, 10, 0.5, fmt));
+        fs.appendChild(slider(g, "two", -15, 10, 0.5, fmt));
         var gh = document.createElement("p"); gh.className = "hint";
-        gh.textContent = "숫자 간격: 모든 숫자 사이 빈틈(px). 기본 7은 정산판에 그려진 200과 같은 간격이에요. " +
-                         "1 간격: 숫자 1 양옆만 여기서 더 늘리거나 줄여요. 0이면 다른 숫자 사이와 같고, 작을수록(−) 더 붙습니다.";
+        gh.textContent = "폰트 기본 간격에서 출발해요. 숫자 간격은 모든 숫자 사이에 더하는 값(0 = 기본 간격), " +
+                         "1 간격·2 간격은 그 숫자의 양옆만 줄이거나 늘리는 값이에요(작을수록(−) 더 붙음). " +
+                         "고정 헤더의 Total 숫자도 같은 비율로 따라갑니다.";
         fs.appendChild(gh);
       }
       box.appendChild(fs);
@@ -534,7 +539,7 @@ code { background: var(--cream); padding: 1px 5px; font-size: 13px; }
         renderRows();
         clearImage();
         clearFavicon();
-        $("tpl").src = "../" + TEMPLATE_PATH + "?v=" + (saved.version || 0);
+        $("tpl").src = "../" + TEMPLATE_PATH + "?v=" + (saved.version || 0) + "&r=2";
         msg("m-save", ""); refreshState();
         show("s-edit");
       });
@@ -584,7 +589,7 @@ code { background: var(--cream); padding: 1px 5px; font-size: 13px; }
   function clearImage() {
     if (newImage) URL.revokeObjectURL(newImage.url);
     newImage = null; $("file").value = ""; $("file-reset").hidden = true; msg("m-file", "");
-    if (saved) $("tpl").src = "../" + TEMPLATE_PATH + "?v=" + (saved.version || 0);
+    if (saved) $("tpl").src = "../" + TEMPLATE_PATH + "?v=" + (saved.version || 0) + "&r=2";
   }
   $("file-reset").addEventListener("click", function () { clearImage(); refreshState(); });
 
