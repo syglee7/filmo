@@ -12,6 +12,9 @@
 <link rel="apple-touch-icon" href="assets/favicon.png" id="touch-icon">
 <link rel="preload" href="fonts/MongSooooShyB.woff2" as="font" type="font/woff2" crossorigin>
 <link rel="preload" href="fonts/TDTDTadakTadak.woff2" as="font" type="font/woff2" crossorigin>
+<!-- 방문자 통계 (GoatCounter: https://chanzip.goatcounter.com). 관리자 페이지 미리보기(iframe) 안에서는 세지 않음 -->
+<script>if (window.top !== window.self) window.goatcounter = { no_onload: true };</script>
+<script data-goatcounter="https://chanzip.goatcounter.com/count" async src="//gc.zgo.at/count.js"></script>
 <style>
 /*
   치수 기준: 시안(1920px 캔버스)의 1px = 0.01rem.
@@ -717,7 +720,16 @@ footer {
     clearTimeout(toastTimer);
     toastTimer = setTimeout(function () { t.classList.remove("on"); }, 3200);
   }
+  // 통계에 이벤트 기록 (통계 스크립트가 아직 안 불러와졌거나 막혀 있으면 조용히 넘어감)
+  function track(path, title) {
+    if (window.top !== window.self) return;
+    try {
+      if (window.goatcounter && window.goatcounter.count) window.goatcounter.count({ path: path, title: title, event: true });
+    } catch (e) {}
+  }
+
   function longPressHint() {
+    track("save-fallback", "저장 안내 표시 (길게 눌러 저장)");
     $("preview").scrollIntoView({ behavior: "smooth", block: "center" });
     toast("이미지를 길게 눌러 저장해 주세요");
   }
@@ -755,7 +767,7 @@ footer {
       download(blob);
     });
   }
-  $("save").addEventListener("click", save);
+  $("save").addEventListener("click", function () { track("save", "이미지 저장 버튼"); save(); });
 
   /* ══════════ 시작 ══════════ */
 
