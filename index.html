@@ -334,9 +334,9 @@ footer {
     // 아래 크기·굵기·자간은 정산판 이미지에 그려진 숫자(29, 41 … / 190)를 픽셀 단위로 맞춰 찾은 값입니다.
     // 이 값(=관리자 페이지 기본값)에서 내 숫자가 원본 숫자와 같은 크기·굵기·높이로 찍힙니다.
     num:   { size: 62.6, stroke: 2.4, track: 2.5, kern1: 0 },                                        // 작품별 횟수
-    // Total 왼쪽 숫자: 글자 모양(잉크) 기준으로 배치. gap = 숫자 사이 빈틈(px),
+    // Total 왼쪽 숫자: 글자 모양(잉크) 기준으로 배치. gap = 숫자 사이 빈틈(px), gap1 = 1 옆 빈틈에 더하는 값(관리자 "1 간격"),
     // inkRight = 마지막 숫자 잉크의 오른쪽 끝 x (정산판의 "/ 200" 에서 슬래시와 2 사이 빈틈 28px 과 같게 맞춤)
-    total: { size: 155, stroke: 4.7, gap: 7, inkRight: 1578, y: 2265.75, track: 0 },
+    total: { size: 155, stroke: 4.7, gap: 7, gap1: 0, inkRight: 1578, y: 2265.75, track: 0 },
     check: { x: 143, y: 1720, w: 45, h: 32, step: 60.9 }              // 첫 체크 위치와 줄 간격
   };
 
@@ -349,7 +349,7 @@ footer {
     total:    { size: 100, weight: 1.2 },
     etc:      { size: 100, weight: 0 },
     outNum:   { size: 100, weight: OUT.num.stroke, kern1: OUT.num.kern1 },
-    outTotal: { size: 100, weight: OUT.total.stroke, gap: OUT.total.gap }
+    outTotal: { size: 100, weight: OUT.total.stroke, gap: OUT.total.gap, gap1: OUT.total.gap1 }
   };
   var style = {}, onStyleChange = null;
 
@@ -372,6 +372,10 @@ footer {
         var gap = Number(c.gap);
         style[k].gap = isFinite(gap) && c.gap != null ? Math.min(40, Math.max(-10, gap)) : d.gap;
       }
+      if (d.gap1 != null) {       // 1 옆 빈틈 보정 (예전 방식의 kern1 과 값의 뜻이 달라서 이름을 따로 씀)
+        var g1 = Number(c.gap1);
+        style[k].gap1 = isFinite(g1) && c.gap1 != null ? Math.min(20, Math.max(-10, g1)) : d.gap1;
+      }
       if (k.indexOf("out") !== 0) {
         root.setProperty("--s-" + k, style[k].size / 100);
         root.setProperty("--w-" + k, style[k].weight);
@@ -387,6 +391,7 @@ footer {
     o.size = base.size * k; o.track = base.track * k; o.stroke = st.weight;
     o.kern1 = (st.kern1 || 0) * k;
     if (st.gap != null) o.gap = st.gap * k;
+    if (st.gap1 != null) o.gap1 = st.gap1 * k;
     return o;
   }
 
@@ -618,8 +623,10 @@ footer {
     var xs = new Array(chars.length), last = chars.length - 1;
     xs[last] = o.inkRight + 1 - b[last].right;                    // 마지막 숫자의 오른쪽 끝 = inkRight 칸
     for (var i = last - 1; i >= 0; i--) {
-      // 사이 빈틈 = gap 칸. 1 끼리 붙으면 곧은 기둥이 나란히 서서 더 좁아 보이므로 조금 더 띄움
-      var extra = chars[i] === "1" && chars[i + 1] === "1" ? o.gap * 0.6 : 0;
+      // 사이 빈틈 = gap 칸. 한쪽이라도 1 이면 gap1 만큼 더하거나 뺌(관리자 "1 간격").
+      // 1 끼리 붙으면 곧은 기둥이 나란히 서서 더 좁아 보이므로 조금 더 띄움
+      var one = chars[i] === "1" || chars[i + 1] === "1";
+      var extra = (one ? (o.gap1 || 0) : 0) + (chars[i] === "1" && chars[i + 1] === "1" ? o.gap * 0.6 : 0);
       xs[i] = xs[i + 1] + b[i + 1].left - o.gap - extra - b[i].right;
     }
     chars.forEach(function (c, i) {
