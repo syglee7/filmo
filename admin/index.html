@@ -32,7 +32,7 @@ main.wide { max-width: 940px; }
 }
 .st { border: 0; padding: 12px 0; border-bottom: 1px dashed var(--line); }
 .st legend { float: left; width: 100%; font-weight: 600; margin-bottom: 4px; }
-.st label { display: grid; grid-template-columns: 50px 1fr 52px; align-items: center; gap: 10px; margin: 4px 0; font-weight: 400; clear: both; }
+.st label { display: grid; grid-template-columns: 66px 1fr 52px; align-items: center; gap: 10px; margin: 4px 0; font-weight: 400; clear: both; }
 .st output { text-align: right; font-variant-numeric: tabular-nums; font-size: 14px; }
 .st.changed output { font-weight: 700; }
 input[type=range] { width: 100%; height: 30px; accent-color: var(--ink); }
@@ -237,7 +237,7 @@ code { background: var(--cream); padding: 1px 5px; font-size: 13px; }
     { key: "etc",      label: "ETC 항목",     size: 100, weight: 0,   wmax: 5,  show: "etc" },
     { head: "저장되는 이미지", color: true },
     { key: "outNum",   label: "작품별 횟수",  size: 100, weight: 2.4, wmax: 10, show: "out", kern1: 0,   kmin: -20, kmax: 6,  kstep: 0.5 },
-    { key: "outTotal", label: "Total 숫자",   size: 100, weight: 4.7, wmax: 18, show: "out", kern1: -15, kmin: -40, kmax: 10, kstep: 1 }
+    { key: "outTotal", label: "Total 숫자",   size: 100, weight: 4.7, wmax: 18, show: "out", gap: 7 }
   ];
   var OUT_COLOR = "#222222";     // 저장 이미지 숫자 색 기본값 (index.html 의 OUT.color 와 같아야 함)
   var HEX = /^#[0-9a-f]{6}$/i;
@@ -255,6 +255,7 @@ code { background: var(--cream); padding: 1px 5px; font-size: 13px; }
         weight: typeof c.weight === "number" ? c.weight : g.weight
       };
       if (g.kern1 != null) out[g.key].kern1 = typeof c.kern1 === "number" ? c.kern1 : g.kern1;
+      if (g.gap != null) out[g.key].gap = typeof c.gap === "number" ? c.gap : g.gap;
     });
     var color = custom && custom.outColor;
     out.outColor = HEX.test(color || "") ? color.toLowerCase() : OUT_COLOR;
@@ -274,7 +275,7 @@ code { background: var(--cream); padding: 1px 5px; font-size: 13px; }
     var label = document.createElement("label");
     var input = document.createElement("input"), out = document.createElement("output");
     input.type = "range"; input.min = min; input.max = max; input.step = step;
-    var names = { size: "크기", weight: "굵기", kern1: "1 간격" };
+    var names = { size: "크기", weight: "굵기", kern1: "1 간격", gap: "숫자 간격" };
     input.setAttribute("aria-label", g.label + " " + names[field]);
     input.addEventListener("input", function () {
       style[g.key][field] = Number(input.value);
@@ -329,6 +330,12 @@ code { background: var(--cream); padding: 1px 5px; font-size: 13px; }
         var hint = document.createElement("p"); hint.className = "hint";
         hint.textContent = "1 간격: 숫자 1과 옆 숫자 사이를 좁히는 값이에요. 작을수록(−) 더 붙습니다.";
         fs.appendChild(hint);
+      }
+      if (g.gap != null) {
+        fs.appendChild(slider(g, "gap", 0, 30, 0.5, function (v) { return String(v); }));
+        var gh = document.createElement("p"); gh.className = "hint";
+        gh.textContent = "숫자 간격: 숫자 사이 빈틈(px)이에요. 숫자 모양과 상관없이 늘 같은 간격으로 찍힙니다. 기본 7은 정산판에 그려진 200과 같은 간격이에요.";
+        fs.appendChild(gh);
       }
       box.appendChild(fs);
     });
